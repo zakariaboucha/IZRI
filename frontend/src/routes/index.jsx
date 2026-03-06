@@ -1,0 +1,133 @@
+import { createBrowserRouter } from "react-router-dom";
+import Home from "../pages/Public/home.jsx";
+import Login from "../pages/login.jsx";
+import Register from "../pages/register.jsx";
+import Dashboard from "../pages/User/dashboard.jsx";
+import PublicLayout from "../layouts/PublicLayout.jsx";
+import GuestLayout from "../layouts/GuestLayout.jsx";
+import UserLayout from "../layouts/UserLayout.jsx";
+import ProtectedRoute from "../components/ProtectedRoutes.jsx";
+import GuestRoute from "../components/GuestRoute.jsx";
+import UserProfile from "../pages/User/Profile.jsx";
+import UserSettigns from "../pages/User/Settings.jsx";
+import AdminDashboard from "../pages/admin/Dashboard.jsx";
+import AdminUsers from "../pages/admin/AdminUsers.jsx";
+import AdminSettings from "../pages/admin/Settings.jsx";
+import AdminLayout from "../layouts/AdminLayout.jsx";
+import ForgotPassword from "../pages/ForgotPassword.jsx";
+import ResetPassword from "../pages/ResetPassword.jsx";
+import OAuthSuccess from "../pages/OAUthSuccess.jsx";
+import OrderDetails from "../pages/OrderDetails.jsx";
+import AdminProducts from "../pages/admin/AdminProducts.jsx";
+import AdminOrders from "../pages/admin/AdminOrders.jsx";
+import Notifications from "../components/admin/notifications.jsx";
+
+
+export const router = createBrowserRouter([
+    {
+        element :<PublicLayout />,
+        children:[
+            {
+        path: "/",
+        element: <Home />
+
+    },
+    {
+        path: "/notifications",
+        element: <Notifications />
+    },
+    
+    {
+        path: "*",
+        element : <h1>Page not found</h1>
+    }
+        ]
+    },
+    {
+    path: "/oauth-success",
+    element: <OAuthSuccess />
+    },
+    {
+        element: <GuestRoute>
+            <GuestLayout />
+                </GuestRoute>,
+        
+        children:[
+            {
+        path: "/login",
+        element: <Login />
+    },
+    {
+        path: "/register",
+        element: <Register />
+    },
+    {
+        path: "/forgot-password",
+        element: <ForgotPassword />
+    },
+    {
+    path: "/reset-password",
+    element: <ResetPassword />
+    }
+        ]
+    }
+    ,
+    {  
+         path:'/dashboard',
+        element: (
+            <ProtectedRoute 
+                role="client" >
+                <UserLayout />
+            </ProtectedRoute>
+        )
+        ,
+        children:[ 
+            {
+            path: "",
+            element: <Dashboard />
+                 },
+            {
+            path : 'profile',
+            element : <UserProfile />
+            },
+            {
+                path:'settings',
+                element : <UserSettigns />
+            },
+             
+            { path:'order/:id', element: <OrderDetails orderId={1} /> }, 
+        ]
+
+    }
+   ,{
+    path : '/admin',
+    element :   <ProtectedRoute  role="admin">
+                    <AdminLayout />
+                </ProtectedRoute>
+        ,
+        children:[
+            {
+                path : '',
+                element : <AdminDashboard />
+            },
+            {
+                path : 'users',
+                element : <AdminUsers />
+            },
+            {
+                path : 'settings',
+                element : <AdminSettings />
+            },
+            {
+                path : 'products',
+                element : <AdminProducts />
+            },
+            {
+                path : 'orders',
+                element : <AdminOrders/>
+            },
+        ]
+
+   }
+])
+
