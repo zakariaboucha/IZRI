@@ -6,6 +6,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\AdminSettingsController;
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\User;
@@ -43,6 +44,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
             return response()->json(['user' => $user]);
         });
         
+        // Admin Settings
+        Route::get('/settings', [AdminSettingsController::class, 'index']);
+        Route::put('/settings', [AdminSettingsController::class, 'update']);
+        Route::post('/test-email', [AdminSettingsController::class, 'testEmail']);
+        Route::post('/backup', [AdminSettingsController::class, 'createBackup']);
+        
         // Orders management
         Route::get('/orders', [OrderController::class, 'adminIndex']); 
         Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus']);
@@ -62,8 +69,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
 });
-
-
 
 
 

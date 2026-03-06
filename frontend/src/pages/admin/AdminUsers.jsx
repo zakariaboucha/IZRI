@@ -212,85 +212,86 @@ export default function AdminUsers() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-6">
       <Toaster />
       
       {(loading || actionLoading) && <LoadingOverlay message={actionLoading ? "Updating users..." : "Loading..."} />}
        
       {/* Header */}
-      <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-200">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-200 dark:border-gray-700">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-800 mb-1">Users Management</h1>
-            <p className="text-sm text-gray-500">Manage all users and their roles in one place</p>
+            <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-1">Users Management</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Manage all users and their roles in one place</p>
           </div>
           <div className="text-right">
             <div className="text-2xl font-bold text-blue-600">{totalUsers}</div>
-            <div className="text-sm text-gray-600">Total Users</div>
+            <div className="text-sm text-gray-600 dark:text-gray-400">Total Users</div>
           </div>
         </div>
       </div>
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl shadow-md p-6 border border-gray-200 hover:shadow-lg transition-shadow">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-2xl font-bold text-gray-800">{stats.total}</div>
-              <div className="text-sm text-gray-600">Total Users</div>
+              <div className="text-2xl font-bold text-gray-800 dark:text-gray-100">{stats.total}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Total Users</div>
             </div>
-            <div className="text-3xl text-gray-300">👥</div>
+            <div className="text-3xl text-gray-300 dark:text-gray-600">👥</div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md p-6 border border-green-200 hover:shadow-lg transition-shadow">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-green-200 dark:border-green-800 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-              <div className="text-sm text-gray-600">Active</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Active</div>
             </div>
             <div className="text-3xl text-green-300">✅</div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md p-6 border border-yellow-200 hover:shadow-lg transition-shadow">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-yellow-200 dark:border-yellow-800 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-2xl font-bold text-yellow-600">{stats.inactive}</div>
-              <div className="text-sm text-gray-600">Inactive</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Inactive</div>
             </div>
             <div className="text-3xl text-yellow-300">⏸️</div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md p-6 border border-purple-200 hover:shadow-lg transition-shadow">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-purple-200 dark:border-purple-800 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-2xl font-bold text-purple-600">{stats.admins}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Admins</div>
               <div className="text-sm text-gray-600">Admins</div>
             </div>
             <div className="text-3xl text-purple-300">👑</div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-md p-6 border border-blue-200 hover:shadow-lg transition-shadow">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-blue-200 dark:border-blue-800 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-2xl font-bold text-blue-600">{stats.clients}</div>
-              <div className="text-sm text-gray-600">Clients</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Clients</div>
             </div>
-            <div className="text-3xl text-blue-300">👤</div>
+            <div className="text-3xl text-blue-300 dark:text-blue-600">👤</div>
           </div>
         </div>
-        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl shadow-md p-6 border border-indigo-200 hover:shadow-lg transition-shadow">
+        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-800 rounded-xl shadow-md p-6 border border-indigo-200 dark:border-gray-700 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-2xl font-bold text-indigo-700">{stats.newThisMonth}</div>
-              <div className="text-sm text-gray-600">New This Month</div>
+              <div className="text-2xl font-bold text-indigo-700 dark:text-gray-100">{stats.newThisMonth}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">New This Month</div>
             </div>
-            <div className="text-3xl text-indigo-300">🆕</div>
+            <div className="text-3xl text-indigo-300 dark:text-indigo-600">🆕</div>
           </div>
         </div>
       </div>
 
       {/* Search + Filter + Bulk Actions */}
-      <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-200">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-6 border border-gray-200 dark:border-gray-700">
         <div className="flex flex-wrap justify-between items-center gap-4">
           <div className="flex flex-wrap gap-3">
             <div className="relative">
@@ -299,16 +300,16 @@ export default function AdminUsers() {
                 placeholder="🔍 Search by ID, name, email..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="border border-gray-300 p-3 pl-10 rounded-lg w-80 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                className="border border-gray-300 dark:border-gray-600 p-3 pl-10 rounded-lg w-80 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all dark:bg-gray-700 dark:text-gray-100"
               />
-              <div className="absolute left-3 top-3.5 text-gray-400">
+              <div className="absolute left-3 top-3.5 text-gray-400 dark:text-gray-500">
                 🔍
               </div>
             </div>
             <select
               value={roleFilter}
               onChange={e => setRoleFilter(e.target.value)}
-              className="border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              className="border border-gray-300 dark:border-gray-600 p-3 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all dark:bg-gray-700 dark:text-gray-100"
             >
               <option value="">👥 All Roles</option>
               <option value="admin">👑 Admin</option>
@@ -318,10 +319,10 @@ export default function AdminUsers() {
           
           {/* Bulk Actions */}
           {selectedUsers.length > 0 && (
-            <div className="flex items-center gap-2 bg-blue-50 px-4 py-2 rounded-lg">
+            <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/30 px-4 py-2 rounded-lg">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
-                <span className="text-sm font-medium text-blue-700">
+                <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
                   {selectedUsers.length} selected
                 </span>
               </div>
@@ -352,15 +353,15 @@ export default function AdminUsers() {
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center">Loading...</div>
+          <div className="p-8 text-center text-gray-500 dark:text-gray-400">Loading...</div>
         ) : (
           <>
             <table className="w-full">
-              <thead className="bg-gray-50 border-b">
+              <thead className="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
                 <tr>
-                  <th className="p-3 text-left">
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">
                     <input
                       type="checkbox"
                       checked={selectedUsers.length === paginatedUsers.length && paginatedUsers.length > 0}
@@ -368,18 +369,18 @@ export default function AdminUsers() {
                       className="rounded"
                     />
                   </th>
-                  <th className="p-3 text-left">ID</th>
-                  <th className="p-3 text-left">Name</th>
-                  <th className="p-3 text-left">Email</th>
-                  <th className="p-3 text-left">Role</th>
-                  <th className="p-3 text-left">Status</th>
-                  <th className="p-3 text-left">Joined</th>
-                  <th className="p-3 text-left">Quick Actions</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">ID</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">Name</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">Email</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">Role</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">Status</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">Joined</th>
+                  <th className="p-3 text-left text-gray-700 dark:text-gray-300">Quick Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {paginatedUsers.map(user => (
-                  <tr key={user.id} className="border-b hover:bg-gray-50">
+                  <tr key={user.id} className="border-b border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="p-3">
                       <input
                         type="checkbox"
@@ -388,9 +389,9 @@ export default function AdminUsers() {
                         className="rounded"
                       />
                     </td>
-                    <td className="p-3 font-medium">#{user.id}</td>
-                    <td className="p-3 font-medium">{user.name}</td>
-                    <td className="p-3">{user.email}</td>
+                    <td className="p-3 font-medium text-gray-900 dark:text-gray-100">#{user.id}</td>
+                    <td className="p-3 font-medium text-gray-900 dark:text-gray-100">{user.name}</td>
+                    <td className="p-3 text-gray-600 dark:text-gray-400">{user.email}</td>
                     <td className="p-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getRoleColor(user.role)}`}>
                         {user.role}
@@ -401,7 +402,7 @@ export default function AdminUsers() {
                         {user.status}
                       </span>
                     </td>
-                    <td className="p-3 text-sm text-gray-600">
+                    <td className="p-3 text-sm text-gray-600 dark:text-gray-400">
                       {new Date(user.created_at).toLocaleDateString()}
                     </td>
                     <td className="p-3">
@@ -437,13 +438,22 @@ export default function AdminUsers() {
                           </button>
                         )}
                         {user.status === 'active' && (
-                          <button
-                            onClick={() => quickStatusChange(user.id, 'banned')}
-                            className="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600 transition-colors"
-                            title="Ban User"
-                          >
-                            🚫
-                          </button>
+                          <>
+                            <button
+                              onClick={() => quickStatusChange(user.id, 'inactive')}
+                              className="bg-yellow-500 text-white px-2 py-1 rounded text-xs hover:bg-yellow-600 transition-colors"
+                              title="Deactivate User"
+                            >
+                              ⏸️
+                            </button>
+                            <button
+                              onClick={() => quickStatusChange(user.id, 'banned')}
+                              className="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600 transition-colors"
+                              title="Ban User"
+                            >
+                              🚫
+                            </button>
+                          </>
                         )}
                         {user.status === 'banned' && (
                           <button
@@ -462,7 +472,7 @@ export default function AdminUsers() {
             </table>
 
             {paginatedUsers.length === 0 && (
-              <div className="p-8 text-center text-gray-500">
+              <div className="p-8 text-center text-gray-500 dark:text-gray-400">
                 No users found.
               </div>
             )}
@@ -476,7 +486,7 @@ export default function AdminUsers() {
           <button
             onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
             disabled={currentPage === 1}
-            className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+            className="px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
           >
             ← Previous
           </button>
@@ -489,7 +499,7 @@ export default function AdminUsers() {
                 className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
                   currentPage === page 
                     ? 'bg-blue-600 text-white shadow-lg transform scale-110' 
-                    : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:shadow-md hover:scale-105'
+                    : 'bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 hover:shadow-md hover:scale-105'
                 }`}
               >
                 {page}
@@ -500,7 +510,7 @@ export default function AdminUsers() {
           <button
             onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
             disabled={currentPage === totalPages}
-            className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+            className="px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
           >
             Next →
           </button>

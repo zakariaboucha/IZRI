@@ -17,20 +17,22 @@ export default function AdminProducts() {
     useProducts(searchTerm, currentPage);
 
   return (
-    <div className="p-6 relative">
+    <div className="p-6 relative bg-gray-50 dark:bg-gray-900 min-h-screen">
 
       {loading && <LoadingOverlay />}
 
-      <h1 className="text-2xl font-bold mb-6">
-        Products Management
-      </h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
+          Products Management
+        </h1>
+      </div>
 
       {/* Search + Add */}
       <div className="flex justify-between items-center mb-6">
         <input
           type="text"
           placeholder="Search products..."
-          className="border p-2 rounded w-1/3"
+          className="border border-gray-300 dark:border-gray-600 p-2 rounded w-1/3 dark:bg-gray-700 dark:text-gray-100"
           value={searchTerm}
           onChange={(e) => {
             setCurrentPage(1);
@@ -47,9 +49,9 @@ export default function AdminProducts() {
       </div>
 
       {/* Table */}
-      <div className="bg-white shadow rounded overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 shadow rounded overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-gray-100">
+          <thead className="bg-gray-100 dark:bg-gray-700">
             <tr>
               <th className="p-3">Image</th>
               <th className="p-3">Name</th>
@@ -135,12 +137,12 @@ export default function AdminProducts() {
             onClick={() =>
               setCurrentPage(pagination.current_page - 1)
             }
-            className="px-3 py-1 border rounded disabled:opacity-50"
+            className="px-3 py-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
           >
             Prev
           </button>
 
-          <span className="font-medium">
+          <span className="font-medium text-gray-700 dark:text-gray-300">
             Page {pagination.current_page} of{" "}
             {pagination.last_page}
           </span>
@@ -152,7 +154,7 @@ export default function AdminProducts() {
             onClick={() =>
               setCurrentPage(pagination.current_page + 1)
             }
-            className="px-3 py-1 border rounded disabled:opacity-50"
+            className="px-3 py-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
           >
             Next
           </button>

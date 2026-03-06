@@ -12,7 +12,7 @@ import UserProfile from "../pages/User/Profile.jsx";
 import UserSettigns from "../pages/User/Settings.jsx";
 import AdminDashboard from "../pages/admin/Dashboard.jsx";
 import AdminUsers from "../pages/admin/AdminUsers.jsx";
-import AdminSettings from "../pages/admin/Settings.jsx";
+import AdminSettings from "../pages/admin/AdminSettings.jsx";
 import AdminLayout from "../layouts/AdminLayout.jsx";
 import ForgotPassword from "../pages/ForgotPassword.jsx";
 import ResetPassword from "../pages/ResetPassword.jsx";
