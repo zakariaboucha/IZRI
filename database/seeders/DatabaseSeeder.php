@@ -24,7 +24,9 @@ class DatabaseSeeder extends Seeder
             'role' => 'admin'
         ]);        
         $this->call(NotificationSeeder::class);
-        $this->call(OrderSeeder::class);;
+        $this->call(OrderSeeder::class);
+        $this->call(TestSeeder::class);
+        $this->call(AppointmentSeeder::class);
 
     }
 }

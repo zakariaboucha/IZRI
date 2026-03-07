@@ -1,6 +1,6 @@
 
 import { Navigate } from "react-router-dom";
-import  { useAuth } from "../context/userContext.jsx";
+import  { useAuth } from "../../context/userContext.jsx";
 
 
 export default function GuestRoute({ children }) {

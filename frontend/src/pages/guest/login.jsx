@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import BackAxios from "../api/axios.js";
+import BackAxios from "../../api/axios.js";
 import {Link, useNavigate} from "react-router-dom";
-import  { useAuth } from "../context/userContext.jsx";
+import  { useAuth } from "../../context/userContext.jsx";
 import {toast} from "react-toastify";
 import { FaGoogle, FaFacebookF } from "react-icons/fa";
 

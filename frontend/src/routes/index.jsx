@@ -1,26 +1,28 @@
 import { createBrowserRouter } from "react-router-dom";
 import Home from "../pages/Public/home.jsx";
-import Login from "../pages/login.jsx";
-import Register from "../pages/register.jsx";
+import Login from "../pages/guest/login.jsx";
+import Register from "../pages/guest/register.jsx";
 import Dashboard from "../pages/User/dashboard.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
 import GuestLayout from "../layouts/GuestLayout.jsx";
 import UserLayout from "../layouts/UserLayout.jsx";
-import ProtectedRoute from "../components/ProtectedRoutes.jsx";
-import GuestRoute from "../components/GuestRoute.jsx";
+import ProtectedRoute from "../components/routes/ProtectedRoutes.jsx";
+import GuestRoute from "../components/routes/GuestRoute.jsx";
 import UserProfile from "../pages/User/Profile.jsx";
 import UserSettigns from "../pages/User/Settings.jsx";
 import AdminDashboard from "../pages/admin/Dashboard.jsx";
 import AdminUsers from "../pages/admin/AdminUsers.jsx";
 import AdminSettings from "../pages/admin/AdminSettings.jsx";
 import AdminLayout from "../layouts/AdminLayout.jsx";
-import ForgotPassword from "../pages/ForgotPassword.jsx";
-import ResetPassword from "../pages/ResetPassword.jsx";
-import OAuthSuccess from "../pages/OAUthSuccess.jsx";
+import ForgotPassword from "../pages/guest/ForgotPassword.jsx";
+import ResetPassword from "../pages/guest/ResetPassword.jsx";
+import OAuthSuccess from "../pages/guest/OAUthSuccess.jsx";
 import OrderDetails from "../pages/OrderDetails.jsx";
 import AdminProducts from "../pages/admin/AdminProducts.jsx";
 import AdminOrders from "../pages/admin/AdminOrders.jsx";
 import Notifications from "../components/admin/notifications.jsx";
+import AdminAppointments from "../pages/admin/AdminAppointments.jsx";
+import AdminTests from "../pages/admin/AdminTests.jsx";
 
 
 export const router = createBrowserRouter([
@@ -75,7 +77,7 @@ export const router = createBrowserRouter([
     {  
          path:'/dashboard',
         element: (
-            <ProtectedRoute 
+            <ProtectedRoute
                 role="client" >
                 <UserLayout />
             </ProtectedRoute>
@@ -126,6 +128,14 @@ export const router = createBrowserRouter([
                 path : 'orders',
                 element : <AdminOrders/>
             },
+            {
+                path : 'appointments',
+                element : <AdminAppointments />
+            },
+            {
+                path : 'tests',
+                element : <AdminTests />
+            }
         ]
 
    }

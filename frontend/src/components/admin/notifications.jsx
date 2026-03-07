@@ -18,6 +18,9 @@ const filtered = notifications.filter(n => {
 });
 const icon = (title)=>{
 
+ if(title.includes("User")) return "👤";
+ if(title.includes("Test")) return "🔬";
+ if(title.includes("Appointment")) return "📅";
  if(title.includes("Order")) return "🛒";
  if(title.includes("Stock")) return "⚠️";
 

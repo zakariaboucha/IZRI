@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "react-toastify";
-import BackAxios from "../api/axios";
+import BackAxios from "../../api/axios";
 
 const schema = z.object({
   email: z.string().email("Email invalide"),

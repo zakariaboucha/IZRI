@@ -10,14 +10,37 @@ export default function AdminTopbar({ dark, setDark }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const dropdownRef = useRef(null);
-  const previousCountRef = useRef(0);
+  const previousIdsRef = useRef([]);
+
+  // Play notification sound
+  const playNotificationSound = () => {
+    const audio = new Audio('/notification.mp3');
+    audio.volume = 0.5; // Set volume to 50%
+    audio.play().catch(e => console.log('Audio play failed:', e));
+  };
+
+  
 
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
         const res = await BackAxios.get("/api/notifications");
-        setNotifications(res.data || []);
+        const newNotifications = res.data || [];
+        
+        // Play sound if new notifications arrived
+        if (previousIdsRef.current.length > 0) {
+          const currentIds = newNotifications.map(n => n.id);
+          const hasNewNotifications = currentIds.some(id => !previousIdsRef.current.includes(id));
+          
+          if (hasNewNotifications) {
+            playNotificationSound();
+          }
+        }
+        
+        setNotifications(newNotifications);
+        previousIdsRef.current = newNotifications.map(n => n.id);
       } catch (error) {
+        console.error(error);
         setNotifications([]);
       }
     };
@@ -50,32 +73,14 @@ export default function AdminTopbar({ dark, setDark }) {
     navigate(n.data?.url || '/admin');
   };
 
-  useEffect(() => {
-    if (notifications.length === 0) return;
-
-    const currentIds = notifications.map(n => n.id);
-    const previousIds = previousCountRef.current || [];
-    
-    // Check if there are any IDs in current that weren't in previous
-    const hasNewNotifications = currentIds.some(id => !previousIds.includes(id));
-
-    // Only play sound if we had previous notifications to compare against
-    // (prevents playing on initial load) AND we found a new ID
-    if (previousIds.length > 0 && hasNewNotifications) {
-      const audio = new Audio("/notification.mp3");
-      audio.play().catch(e => console.log("Audio play failed:", e));
-      console.log("New notification sound played");
-    }
-    
-    previousCountRef.current = currentIds;
-  }, [notifications]);
-
   return (
     <div className="flex justify-between items-center bg-white/20 dark:bg-gray-800/40 backdrop-blur-xl p-4 rounded-xl shadow mb-6">
       <h2 className="text-xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h2>
 
       <div className="flex items-center space-x-4">
-        {/* Notifications */}
+      
+
+      {/* Notifications */}
         <div className="relative" ref={dropdownRef}>
           <button 
             onClick={() => setOpen(!open)}
@@ -109,7 +114,8 @@ export default function AdminTopbar({ dark, setDark }) {
                     <div className="flex items-start">
                       <span className="mr-2 text-lg">
                         {n.data?.title?.includes("Order") ? "🛒" : 
-                         n.data?.title?.includes("Stock") ? "⚠️" : "🔔"}
+                         n.data?.title?.includes("Stock") ? "⚠️" : 
+                         n.data?.title?.includes("Test") ? "🔬" : "🔔"}
                       </span>
                       <div className="flex-1">
                         <p className="text-sm font-medium text-gray-900 dark:text-white">

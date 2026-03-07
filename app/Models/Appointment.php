@@ -11,10 +11,10 @@ class Appointment extends Model
 
     protected $fillable = [
         'user_id',
-        'appointment_date',
-        'appointment_time',
+        'date',
+        'time',
         'status',
-        'notes',
+        'notes'
     ];
 
     // Relationships

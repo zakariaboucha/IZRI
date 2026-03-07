@@ -14,9 +14,9 @@ return new class extends Migration
     Schema::create('appointments', function (Blueprint $table) {
         $table->id();
         $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-        $table->date('appointment_date');
-        $table->time('appointment_time');
-        $table->enum('status', ['confirmé', 'annulé'])->default('confirmé');
+        $table->date('date');
+        $table->time('time');
+        $table->enum('status', ['pending',  'confirmed', 'canceled'])->default('pending');
         $table->text('notes')->nullable();
         $table->timestamps();
     });

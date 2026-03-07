@@ -1,7 +1,7 @@
 // src/pages/User/OrderDetails.jsx
 import { useEffect, useState } from 'react';
 
-import OrderItem from '../components/OrderItem';
+import OrderItem from '../components/client/OrderItem';
 import BackAxios from '../api/axios';
 
 export default function OrderDetails({ orderId }) {

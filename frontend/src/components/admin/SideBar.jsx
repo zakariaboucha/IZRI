@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { 
   FiHome, FiUsers, FiSettings, 
-  FiBox, FiShoppingCart 
+  FiBox, FiShoppingCart, FiCalendar, FiActivity
 } from "react-icons/fi";
 
 export default function Sidebar({ collapsed }) {
@@ -73,6 +73,30 @@ export default function Sidebar({ collapsed }) {
               )}
               <FiUsers />
               {!collapsed && "Users"}
+            </>
+          )}
+        </NavLink>
+
+        <NavLink to="/admin/appointments" className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <span className="absolute left-0 top-0 h-full w-1 bg-blue-600 rounded-r-lg"></span>
+              )}
+              <FiCalendar />
+              {!collapsed && "Appointments"}
+            </>
+          )}
+        </NavLink>
+
+        <NavLink to="/admin/tests" className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <span className="absolute left-0 top-0 h-full w-1 bg-blue-600 rounded-r-lg"></span>
+              )}
+              <FiActivity />
+              {!collapsed && "Tests"}
             </>
           )}
         </NavLink>

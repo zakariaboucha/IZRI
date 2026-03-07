@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdminAppointmentController;
+use App\Http\Controllers\AdminTestController;
+use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\TestController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\OrderController;
@@ -117,3 +121,73 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/products/{product}', [ProductController::class, 'update']);
     Route::delete('/products/{product}', [ProductController::class, 'destroy']);
 });
+
+// Admin Appointements routes 
+Route::middleware('auth:sanctum')->prefix('admin')->group(function(){
+
+Route::get('/appointments', [AdminAppointmentController::class,'index']);
+Route::patch('/appointments/{id}/status', [AdminAppointmentController::class,'updateStatus']);
+
+});
+
+// Admin Test Routes 
+Route::middleware(['auth:sanctum',])->prefix('admin')->group(function(){
+
+Route::get('/tests', [AdminTestController::class,'index']);
+
+Route::patch('/tests/{id}/status', [AdminTestController::class,'updateStatus']);
+
+Route::delete('/tests/{id}', [AdminTestController::class,'destroy']);
+
+});
+
+// Test Routes (temporary for seeding)
+Route::get('/create-sample-tests', [TestController::class,'createSampleTests']);
+
+
+
+// Appointment routes
+Route::get('/admin/appointments', [AppointmentController::class, 'index']);
+Route::post('/appointments', [AppointmentController::class, 'store']);
+Route::patch('/admin/appointments/{id}/status', [AppointmentController::class, 'updateStatus']);
+Route::delete('/admin/appointments/{id}', [AppointmentController::class, 'destroy']);
+Route::get('/create-sample-appointments', [AppointmentController::class, 'createSampleAppointments']);
+
+// Test route to trigger notification
+Route::get('/test-notification', function() {
+    // Check if we have admin users
+    $adminUsers = \App\Models\User::where('role', 'admin')->get();
+    $allUsers = \App\Models\User::all();
+    $tests = \App\Models\Test::all();
+    
+    $data = [
+        'admin_users_count' => $adminUsers->count(),
+        'all_users_count' => $allUsers->count(),
+        'tests_count' => $tests->count(),
+        'admin_users' => $adminUsers->pluck('id', 'name'),
+        'first_test' => $tests->first(),
+    ];
+    
+    // Try to send notification if we have data
+    if ($adminUsers->count() > 0 && $tests->count() > 0) {
+        $admin = $adminUsers->first();
+        $test = $tests->first();
+        
+        try {
+            $admin->notify(new \App\Notifications\NewTestNotification($test, $test->user));
+            $data['notification_sent'] = true;
+            $data['message'] = 'Test notification sent successfully!';
+        } catch (\Exception $e) {
+            $data['notification_sent'] = false;
+            $data['error'] = $e->getMessage();
+        }
+    } else {
+        $data['notification_sent'] = false;
+        $data['message'] = 'No admin users or tests found';
+    }
+    
+    return response()->json($data);
+});
+
+// create sample appointments
+Route::get('/create-sample-appointments', [AppointmentController::class, 'createSampleAppointments']);
