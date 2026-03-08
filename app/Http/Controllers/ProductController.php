@@ -3,6 +3,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Product;
+use App\Models\Category;
 
 class ProductController extends Controller
 {
@@ -15,7 +16,7 @@ class ProductController extends Controller
             $query->where('name', 'like', "%$search%");
         }
 
-        $products = $query->orderBy('id', 'desc')->paginate(10);
+        $products = $query->with('category')->orderBy('id', 'desc')->paginate(10);
         
         // Add full image URLs to each product
         $products->getCollection()->transform(function ($product) {
@@ -39,6 +40,8 @@ class ProductController extends Controller
             'price'=>'required|numeric|min:0',
             'description'=>'required|string',
             'stock'=>'required|integer|min:0',
+            'low_stock_limit'=>'required|integer|min:0',
+            'category_id'=>'required|exists:categories,id',
             'image'=>'nullable|image|max:2048'
         ]);
         
@@ -49,6 +52,7 @@ class ProductController extends Controller
         }
         
         $product = Product::create($validated);
+        $product->load('category');
         
         // Add full image URL to response
         $product->image = $product->image ? asset('storage/' . $product->image) : null;
@@ -64,6 +68,8 @@ class ProductController extends Controller
         'price' => 'required|numeric',
         'description' => 'nullable|string',
         'stock' => 'required|integer',
+        'low_stock_limit' => 'required|integer|min:0',
+        'category_id' => 'required|exists:categories,id',
         'image' => 'nullable|image|max:2048',
     ]);
 
@@ -71,6 +77,8 @@ class ProductController extends Controller
     $product->price = $request->price;
     $product->description = $request->description;
     $product->stock = $request->stock;
+    $product->low_stock_limit = $request->low_stock_limit;
+    $product->category_id = $request->category_id;
 
     if ($request->hasFile('image')) {
         $path = $request->file('image')->store('products', 'public');
@@ -78,6 +86,7 @@ class ProductController extends Controller
     }
 
     $product->save();
+    $product->load('category');
 
     // Add full image URL to response
     $product->image = $product->image ? asset('storage/' . $product->image) : null;

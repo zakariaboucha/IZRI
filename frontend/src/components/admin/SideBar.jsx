@@ -1,7 +1,8 @@
 import { NavLink } from "react-router-dom";
 import { 
   FiHome, FiUsers, FiSettings, 
-  FiBox, FiShoppingCart, FiCalendar, FiActivity
+  FiBox, FiShoppingCart, FiCalendar, FiActivity, FiTag,
+  FiPackage, FiAlertTriangle, FiTrendingUp
 } from "react-icons/fi";
 
 export default function Sidebar({ collapsed }) {
@@ -52,6 +53,71 @@ export default function Sidebar({ collapsed }) {
             </>
           )}
         </NavLink>
+
+        <NavLink to="/admin/categories" className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <span className="absolute left-0 top-0 h-full w-1 bg-blue-600 rounded-r-lg"></span>
+              )}
+              <FiTag />
+              {!collapsed && "Categories"}
+            </>
+          )}
+        </NavLink>
+        {/* Inventory Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => document.getElementById('inventory-menu').classList.toggle('hidden')}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-300 text-gray-500 dark:text-gray-400 hover:text-blue-500"
+          >
+            <FiPackage />
+            {!collapsed && (
+              <>
+                <span>Inventory</span>
+                <svg className="w-4 h-4 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </>
+            )}
+          </button>
+          
+          {!collapsed && (
+            <div id="inventory-menu" className="hidden ml-4 mt-1 space-y-1">
+              <NavLink to="/admin/stock" className={({ isActive }) =>
+                `block px-3 py-2 rounded text-sm transition-colors ${
+                  isActive 
+                    ? "text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/20" 
+                    : "text-gray-600 dark:text-gray-400 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`
+              }>
+                Stock List
+              </NavLink>
+              
+              <NavLink to="/admin/low-stock" className={({ isActive }) =>
+                `block px-3 py-2 rounded text-sm transition-colors ${
+                  isActive 
+                    ? "text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/20" 
+                    : "text-gray-600 dark:text-gray-400 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`
+              }>
+                Low Stock
+              </NavLink>
+              
+              <NavLink to="/admin/stock-movements" className={({ isActive }) =>
+                `block px-3 py-2 rounded text-sm transition-colors ${
+                  isActive 
+                    ? "text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/20" 
+                    : "text-gray-600 dark:text-gray-400 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`
+              }>
+                Stock Movements
+              </NavLink>
+            </div>
+          )}
+        </div>
+        
+
 
         <NavLink to="/admin/orders" className={linkClass}>
           {({ isActive }) => (

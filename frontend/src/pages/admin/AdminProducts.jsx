@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import useProducts from "../../hooks/useProducts";
 import AddProductModal from "../../components/admin/AddProductModal";
 import EditProductModal from "../../components/admin/EditProductModal";
 import ConfirmDeleteModal from "../../components/admin/ConfirmDeleteModal";
 import LoadingOverlay from "../../components/common/LoadingOverlay";
+import BackAxios from "../../api/axios";
 
 export default function AdminProducts() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [categories, setCategories] = useState([]);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
@@ -15,6 +17,20 @@ export default function AdminProducts() {
 
   const { products, pagination, loading, fetchProducts } =
     useProducts(searchTerm, currentPage);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+    try {
+      const response = await BackAxios.get("/api/categories");
+      setCategories(response.data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+    fetchCategories()
+  }, []);
+
+  
 
   return (
     <div className="p-6 relative bg-gray-50 dark:bg-gray-900 min-h-screen">
@@ -55,6 +71,7 @@ export default function AdminProducts() {
             <tr>
               <th className="p-3">Image</th>
               <th className="p-3">Name</th>
+              <th className="p-3">Category</th>
               <th className="p-3">Price</th>
               <th className="p-3">Stock</th>
               <th className="p-3 text-center">Actions</th>
@@ -64,7 +81,7 @@ export default function AdminProducts() {
           <tbody>
             {products.length === 0 ? (
               <tr>
-                <td colSpan="5" className="p-4 text-center text-gray-500">
+                <td colSpan="6" className="p-4 text-center text-gray-500">
                   No products found
                 </td>
               </tr>
@@ -72,7 +89,7 @@ export default function AdminProducts() {
               products.map((product) => (
                 <tr
                   key={product.id}
-                  className="border-t hover:bg-gray-50"
+                  className="border-t hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100"
                 >
                   <td className="p-3">
                     {product.image ? (
@@ -88,6 +105,12 @@ export default function AdminProducts() {
 
                   <td className="p-3 font-medium">
                     {product.name}
+                  </td>
+
+                  <td className="p-3">
+                    <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-sm">
+                      {product.category?.name || 'No Category'}
+                    </span>
                   </td>
 
                   <td className="p-3 text-green-600 font-semibold">
@@ -166,6 +189,7 @@ export default function AdminProducts() {
         <AddProductModal
           closeModal={() => setShowAddModal(false)}
           refresh={fetchProducts}
+          categories={categories}
         />
       )}
 
@@ -174,6 +198,7 @@ export default function AdminProducts() {
           product={editProduct}
           closeModal={() => setEditProduct(null)}
           refresh={fetchProducts}
+          categories={categories}
         />
       )}
 

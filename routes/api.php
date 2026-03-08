@@ -9,8 +9,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AdminSettingsController;
+use App\Http\Controllers\StockController;
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\User;
@@ -31,12 +33,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/user', [ProfileController::class, 'update']);
     Route::put('/user/password', [ProfileController::class, 'changePassword']);
     Route::post('/user/photo', [ProfileController::class, 'uploadPhoto']);
-
-    // Notifications
-    Route::get('/notifications', [NotificationController::class,'index']);
-    Route::post('/notifications/read/{id}', [NotificationController::class,'markAsRead']);
-    Route::post('/notifications/read-all', [NotificationController::class,'markAll']);
-    Route::delete('/notifications/{id}', [NotificationController::class,'destroy']);
 
     // Admin routes
     Route::prefix('admin')->group(function () {
@@ -68,6 +64,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/products',[ProductController::class,'index']);
     Route::get('/products/{id}',[ProductController::class,'show']);
 
+    // Categories (anyone can view)
+    Route::get('/categories',[CategoryController::class,'index']);
+    Route::get('/categories/{id}',[CategoryController::class,'show']);
+
     // Order routes (authenticated users)
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders', [OrderController::class, 'index']);
@@ -75,7 +75,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 });
 
 
-
+// Admin Dashboard chart
 Route::middleware('auth:sanctum')->get('/admin/dashboard', function() {
     $user = auth()->user();
 
@@ -102,6 +102,8 @@ Route::middleware('auth:sanctum')->get('/admin/dashboard', function() {
         'monthlyRevenue' => $monthlyRevenue
     ]);
 });
+
+// Notifications routes
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/notifications', [NotificationController::class,'index']);
@@ -122,6 +124,21 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::delete('/products/{product}', [ProductController::class, 'destroy']);
 });
 
+// Categories routes (admin only)
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::post('/categories', [CategoryController::class, 'store']);
+    Route::put('/categories/{category}', [CategoryController::class, 'update']);
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
+});
+
+// Stock management routes (admin only)
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::get('/stock', [StockController::class, 'index']);
+    Route::get('/stock/low', [StockController::class, 'lowStock']);
+    Route::put('/stock/{id}', [StockController::class, 'updateStock']);
+    Route::get('/stock/movements', [StockController::class, 'movements']);
+});
+
 // Admin Appointements routes 
 Route::middleware('auth:sanctum')->prefix('admin')->group(function(){
 
@@ -131,7 +148,7 @@ Route::patch('/appointments/{id}/status', [AdminAppointmentController::class,'up
 });
 
 // Admin Test Routes 
-Route::middleware(['auth:sanctum',])->prefix('admin')->group(function(){
+Route::middleware(['auth:sanctum'])->prefix('admin')->group(function(){
 
 Route::get('/tests', [AdminTestController::class,'index']);
 
@@ -154,40 +171,39 @@ Route::delete('/admin/appointments/{id}', [AppointmentController::class, 'destro
 Route::get('/create-sample-appointments', [AppointmentController::class, 'createSampleAppointments']);
 
 // Test route to trigger notification
-Route::get('/test-notification', function() {
-    // Check if we have admin users
-    $adminUsers = \App\Models\User::where('role', 'admin')->get();
-    $allUsers = \App\Models\User::all();
-    $tests = \App\Models\Test::all();
+// Route::get('/test-notification', function() {
+//     // Check if we have admin users
+//     $adminUsers = \App\Models\User::where('role', 'admin')->get();
+//     $allUsers = \App\Models\User::all();
+//     $tests = \App\Models\Test::all();
     
-    $data = [
-        'admin_users_count' => $adminUsers->count(),
-        'all_users_count' => $allUsers->count(),
-        'tests_count' => $tests->count(),
-        'admin_users' => $adminUsers->pluck('id', 'name'),
-        'first_test' => $tests->first(),
-    ];
+//     $data = [
+//         'admin_users_count' => $adminUsers->count(),
+//         'all_users_count' => $allUsers->count(),
+//         'tests_count' => $tests->count(),
+//         'admin_users' => $adminUsers->pluck('id', 'name'),
+//         'first_test' => $tests->first(),
+//     ];
     
-    // Try to send notification if we have data
-    if ($adminUsers->count() > 0 && $tests->count() > 0) {
-        $admin = $adminUsers->first();
-        $test = $tests->first();
+//     // Try to send notification if we have data
+//     if ($adminUsers->count() > 0 && $tests->count() > 0) {
+//         $admin = $adminUsers->first();
+//         $test = $tests->first();
         
-        try {
-            $admin->notify(new \App\Notifications\NewTestNotification($test, $test->user));
-            $data['notification_sent'] = true;
-            $data['message'] = 'Test notification sent successfully!';
-        } catch (\Exception $e) {
-            $data['notification_sent'] = false;
-            $data['error'] = $e->getMessage();
-        }
-    } else {
-        $data['notification_sent'] = false;
-        $data['message'] = 'No admin users or tests found';
-    }
+//         try {
+//             $admin->notify(new \App\Notifications\NewTestNotification($test, $test->user));
+//             $data['notification_sent'] = true;
+//             $data['message'] = 'Test notification sent successfully!';
+//         } catch (\Exception $e) {
+//             $data['notification_sent'] = false;
+//             $data['error'] = $e->getMessage();
+//         }
+//     } else {
+//         $data['notification_sent'] = false;
+//         $data['message'] = 'No admin users or tests found';
+//     }
     
-    return response()->json($data);
-});
+//     return response()->json($data);
+// });
 
-// create sample appointments
-Route::get('/create-sample-appointments', [AppointmentController::class, 'createSampleAppointments']);
+

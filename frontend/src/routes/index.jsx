@@ -23,6 +23,10 @@ import AdminOrders from "../pages/admin/AdminOrders.jsx";
 import Notifications from "../components/admin/notifications.jsx";
 import AdminAppointments from "../pages/admin/AdminAppointments.jsx";
 import AdminTests from "../pages/admin/AdminTests.jsx";
+import AdminCategories from "../pages/admin/AdminCategories.jsx";
+import StockList from "../pages/admin/StockList.jsx";
+import LowStock from "../pages/admin/LowStock.jsx";
+import StockMovements from "../pages/admin/StockMovements.jsx";
 
 
 export const router = createBrowserRouter([
@@ -123,6 +127,22 @@ export const router = createBrowserRouter([
             {
                 path : 'products',
                 element : <AdminProducts />
+            },
+            {
+                path : 'categories',
+                element : <AdminCategories />
+            },
+            {
+                path : 'stock',
+                element : <StockList />
+            },
+            {
+                path : 'low-stock',
+                element : <LowStock />
+            },
+            {
+                path : 'stock-movements',
+                element : <StockMovements />
             },
             {
                 path : 'orders',

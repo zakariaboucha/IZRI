@@ -15,6 +15,7 @@ class Product extends Model
         'description',
         'image',
         'stock',
+        'category_id',
     ];
 
     // Accessor to automatically get full image URL
@@ -24,6 +25,11 @@ class Product extends Model
     }
 
     // Relationships
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
 
     // A product can be in many order items
     public function orderItems()
