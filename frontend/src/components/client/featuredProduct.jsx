@@ -1,4 +1,6 @@
 import React from "react";
+import { useCart } from "../../context/CartContext";
+import toast from "react-hot-toast";
 
 const products = [
   { id: 1, name: "RayBan Classic", price: "$120", image: "product1.jpg" },
@@ -8,6 +10,18 @@ const products = [
 ];
 
 const FeaturedProducts = () => {
+  const { addToCart } = useCart();
+
+  const handleAddToCart = async (product) => {
+    try {
+      await addToCart(product, 1);
+      toast.success(`${product.name} added to cart!`);
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      toast.error('Failed to add to cart');
+    }
+  };
+
   return (
     <section className="py-16 bg-gray-50">
       <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">
@@ -26,7 +40,10 @@ const FeaturedProducts = () => {
             />
             <h3 className="text-gray-900 font-semibold text-lg">{product.name}</h3>
             <p className="text-gray-700">{product.price}</p>
-            <button className="mt-2 w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition">
+            <button 
+              onClick={() => handleAddToCart(product)}
+              className="mt-2 w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition"
+            >
               Add to Cart
             </button>
           </div>

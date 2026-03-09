@@ -1,0 +1,30 @@
+import BackAxios from './axios';
+
+export const productsAPI = {
+  // Get all products with optional search and pagination
+  getProducts: async (params = {}) => {
+    const queryParams = new URLSearchParams();
+    
+    Object.keys(params).forEach(key => {
+      if (params[key] !== undefined && params[key] !== null) {
+        queryParams.append(key, params[key]);
+      }
+    });
+    
+    const response = await BackAxios.get(`/api/products?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  // Get single product by ID
+  getProduct: async (id) => {
+    const response = await BackAxios.get(`/api/products/${id}`);
+    return response.data;
+  },
+
+  
+
+
+  
+};
+
+export default productsAPI;

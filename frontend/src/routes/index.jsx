@@ -27,6 +27,12 @@ import AdminCategories from "../pages/admin/AdminCategories.jsx";
 import StockList from "../pages/admin/StockList.jsx";
 import LowStock from "../pages/admin/LowStock.jsx";
 import StockMovements from "../pages/admin/StockMovements.jsx";
+import Products from "../pages/Products.jsx";
+import ProductDetails from "../pages/ProductDetails.jsx";
+import Cart from "../pages/Cart.jsx";
+import Wishlist from "../pages/Wishlist.jsx";
+import Orders from "../pages/Orders.jsx";
+import Checkout from "../pages/Checkout.jsx";
 
 
 export const router = createBrowserRouter([
@@ -36,7 +42,46 @@ export const router = createBrowserRouter([
             {
         path: "/",
         element: <Home />
-
+    },
+    {
+        path: "/products",
+        element: <Products />
+    },
+    {
+        path: "/product/:id",
+        element: <ProductDetails />
+    },
+    {
+        path: "/cart",
+        element : <Cart />
+    },
+    {
+        path: "/wishlist",
+        element : <Wishlist />
+    },
+    {
+        path: "/orders",
+        element : <Orders />
+    },
+    {
+        path: "/checkout",
+        element : <Checkout />
+    },
+    {
+        path: "/eye-tests",
+        element: <div className="p-8"><h1 className="text-3xl font-bold">Eye Tests</h1><p className="mt-4">Eye tests page coming soon...</p></div>
+    },
+    {
+        path: "/appointments",
+        element: <div className="p-8"><h1 className="text-3xl font-bold">Appointments</h1><p className="mt-4">Appointments page coming soon...</p></div>
+    },
+    {
+        path: "/about",
+        element: <div className="p-8"><h1 className="text-3xl font-bold">About Us</h1><p className="mt-4">About page coming soon...</p></div>
+    },
+    {
+        path: "/contact",
+        element: <div className="p-8"><h1 className="text-3xl font-bold">Contact</h1><p className="mt-4">Contact page coming soon...</p></div>
     },
     {
         path: "/notifications",

@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import BackAxios from "../../api/axios.js";
 import {Link, useNavigate} from "react-router-dom";
 import  { useAuth } from "../../context/userContext.jsx";
+import { useCart } from "../../context/CartContext.jsx";
 import {toast} from "react-toastify";
 import { FaGoogle, FaFacebookF } from "react-icons/fa";
 
@@ -21,6 +22,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate()
   const {login} = useAuth();
+  const { handleUserLogin } = useCart();
   
   // 2️⃣ React Hook Form setup
   const {
@@ -29,10 +31,10 @@ export default function Login() {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
-      // defaultValues : {
-      //   email:'klipklaps100@gmail.com',
-      //     password : 'zakaria123'
-      // }
+       defaultValues : {
+        email:'klipklaps100@gmail.com',
+          password : 'zakaria123'
+       }
   });
 
 
@@ -43,6 +45,8 @@ const onSubmit = async (data) => {
   try {
     const response = await login(data);
     toast.success("welcome back " + response.name);
+    
+    await handleUserLogin();
     
     if (response.role === "client") {
       navigate("/dashboard");

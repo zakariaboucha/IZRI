@@ -24,7 +24,12 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return $request->user();
 });
 
-// Public routes (no auth required)
+// Public routes (no auth required) - Products and Categories can be viewed by anyone
+Route::get('/products',[ProductController::class,'index']);
+Route::get('/products/{id}',[ProductController::class,'show']);
+Route::get('/categories',[CategoryController::class,'index']);
+Route::get('/categories/{id}',[CategoryController::class,'show']);
+
 Route::post('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store']);
 Route::post('/logout', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth:sanctum');
 
@@ -33,6 +38,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/user', [ProfileController::class, 'update']);
     Route::put('/user/password', [ProfileController::class, 'changePassword']);
     Route::post('/user/photo', [ProfileController::class, 'uploadPhoto']);
+
+    // Cart routes
+    Route::get('/cart', [App\Http\Controllers\CartController::class, 'index']);
+    Route::post('/cart/items', [App\Http\Controllers\CartController::class, 'addItem']);
+    Route::put('/cart/items/{product}', [App\Http\Controllers\CartController::class, 'updateItem']);
+    Route::delete('/cart/items/{product}', [App\Http\Controllers\CartController::class, 'removeItem']);
+    Route::delete('/cart', [App\Http\Controllers\CartController::class, 'clearCart']);
+    Route::post('/cart/merge', [App\Http\Controllers\CartController::class, 'mergeCart']);
 
     // Admin routes
     Route::prefix('admin')->group(function () {
@@ -59,14 +72,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole']);
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus']);
     });
-
-    // Products (anyone can view)
-    Route::get('/products',[ProductController::class,'index']);
-    Route::get('/products/{id}',[ProductController::class,'show']);
-
-    // Categories (anyone can view)
-    Route::get('/categories',[CategoryController::class,'index']);
-    Route::get('/categories/{id}',[CategoryController::class,'show']);
 
     // Order routes (authenticated users)
     Route::post('/orders', [OrderController::class, 'store']);
@@ -116,9 +121,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
 });
 
-// Products routes
+// Products routes (admin only for management)
 Route::middleware(['auth:sanctum'])->group(function () {
-    Route::get('/products', [ProductController::class, 'index']); // موجود
     Route::post('/products', [ProductController::class, 'store']); // ✅ هذا اللي خاص
     Route::put('/products/{product}', [ProductController::class, 'update']);
     Route::delete('/products/{product}', [ProductController::class, 'destroy']);
