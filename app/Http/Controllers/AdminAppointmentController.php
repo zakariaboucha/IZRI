@@ -22,6 +22,11 @@ public function updateStatus(Request $request, $id)
         'status' => $request->status
     ]);
 
+    // Notify the user
+    if ($appointment->user) {
+        $appointment->user->notify(new \App\Notifications\AppointmentStatusUpdatedNotification($appointment));
+    }
+
     return response()->json([
         'message' => 'Status updated',
         'appointment' => $appointment

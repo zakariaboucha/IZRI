@@ -20,6 +20,10 @@ const productService = {
 
   delete: (id) => {
     return BackAxios.delete(`/api/products/${id}`);
+  },
+
+  getBestsellers: () => {
+    return BackAxios.get("/api/products/bestsellers");
   }
 
 };

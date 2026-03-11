@@ -67,10 +67,22 @@ export default function AdminTopbar({ dark, setDark }) {
   const unread = notifications.filter(n => !n.read_at).length;
 
   const openNotification = async (n) => {
-    if (!n.read_at) {
-      await BackAxios.post(`/api/notifications/read/${n.id}`);
+    setOpen(false);
+    try {
+      if (!n.read_at) {
+        await BackAxios.post(`/api/notifications/read/${n.id}`);
+        // Update local state to show it's read
+        setNotifications(prev => 
+          prev.map(notif => notif.id === n.id ? { ...notif, read_at: new Date().toISOString() } : notif)
+        );
+      }
+      
+      const targetUrl = n.data?.url || '/admin';
+      navigate(targetUrl);
+    } catch (err) {
+      console.error("Error opening notification:", err);
+      navigate('/admin');
     }
-    navigate(n.data?.url || '/admin');
   };
 
   return (

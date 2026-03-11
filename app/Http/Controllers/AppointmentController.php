@@ -1,4 +1,4 @@
-<?php
+<?php 
 
 namespace App\Http\Controllers;
 
@@ -16,21 +16,52 @@ class AppointmentController extends Controller
         return response()->json($appointments);
     }
 
+    public function getBookedSlots(Request $request)
+    {
+        $request->validate([
+            'date' => 'required|date'
+        ]);
+
+        $bookedSlots = Appointment::where('date', $request->date)
+            ->where('status', '!=', 'canceled')
+            ->pluck('time')
+            ->map(function ($time) {
+                return date('H:i', strtotime($time));
+            })
+            ->toArray();
+
+        return response()->json($bookedSlots);
+    }
+
     public function store(Request $request)
     {
 
         $request->validate([
-        'date'=>'required|date',
-        'time'=>'required'
+            'date'=>'required|date',
+            'time'=>'required',
+            'type'=>'required|string'
         ]);
+
+        // Check if the slot is already booked
+        $exists = Appointment::where('date', $request->date)
+            ->where('time', $request->time)
+            ->where('status', '!=', 'canceled')
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'message' => 'This time slot is already booked.'
+            ], 422);
+        }
 
         $appointment = Appointment::create([
 
-        'user_id'=>auth()->id(),
-        'date'=>$request->date,
-        'time'=>$request->time,
-        'status'=>'pending',
-        'notes'=>$request->notes ?? null
+            'user_id'=>auth()->id(),
+            'type'=>$request->type,
+            'date'=>$request->date,
+            'time'=>$request->time,
+            'status'=>'pending',
+            'notes'=>$request->notes ?? null
 
         ]);
 
@@ -64,6 +95,11 @@ class AppointmentController extends Controller
         $appointment->update([
             'status'=>$request->status
         ]);
+
+        // Notify the user
+        if ($appointment->user) {
+            $appointment->user->notify(new \App\Notifications\AppointmentStatusUpdatedNotification($appointment));
+        }
 
         return response()->json([
             'message'=>'Appointment status updated successfully',
@@ -170,5 +206,53 @@ class AppointmentController extends Controller
         return response()->json([
             'message' => ' sample appointments created successfully',
         ]);
+    }
+
+    public function getUserAppointments()
+    {
+        $appointments = auth()->user()->appointments()
+            ->orderBy('date', 'desc')
+            ->orderBy('time', 'desc')
+            ->get();
+
+        return response()->json($appointments);
+    }
+
+    public function userCancelAppointment($id)
+    {
+        $appointment = Appointment::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->first();
+
+        if (!$appointment) {
+            return response()->json(['message' => 'Appointment not found or unauthorized'], 404);
+        }
+
+        if ($appointment->status !== 'pending') {
+            return response()->json(['message' => 'Only pending appointments can be canceled'], 422);
+        }
+
+        $appointment->update(['status' => 'canceled']);
+
+        return response()->json(['message' => 'Appointment canceled successfully', 'appointment' => $appointment]);
+    }
+
+    public function userDeleteAppointment($id)
+    {
+        $appointment = Appointment::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->first();
+
+        if (!$appointment) {
+            return response()->json(['message' => 'Appointment not found or unauthorized'], 404);
+        }
+
+        if ($appointment->status !== 'canceled') {
+            return response()->json(['message' => 'Only canceled appointments can be deleted'], 422);
+        }
+
+        $appointment->delete();
+
+        return response()->json(['message' => 'Appointment deleted successfully']);
     }
 }

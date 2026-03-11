@@ -7,10 +7,19 @@ use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\OrderStatusLog;
+use App\Models\Coupon;
+use App\Services\CouponService;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
+    protected CouponService $couponService;
+
+    public function __construct(CouponService $couponService)
+    {
+        $this->couponService = $couponService;
+    }
+
     public function adminIndex() {
     // Check if user is admin
     if(auth()->user()->role !== 'admin'){
@@ -25,15 +34,19 @@ class OrderController extends Controller
         $validated = $request->validate([
             'products' => 'required|array|min:1',
             'products.*.id' => 'required|exists:products,id',
-            'products.*.quantity' => 'required|integer|min:1'
+            'products.*.quantity' => 'required|integer|min:1',
+            'coupon_code' => 'nullable|string'
         ]);
 
         return DB::transaction(function () use ($validated, $request) {
-
-            $total = 0;
+            $subTotal = 0;
+            $discount = 0;
+            $couponId = null;
 
             $order = Order::create([
                 'user_id' => $request->user()->id,
+                'sub_total' => 0,
+                'discount' => 0,
                 'total_price' => 0,
                 'status' => 'pending'
             ]);
@@ -46,7 +59,7 @@ class OrderController extends Controller
                 }
 
                 $subtotal = $product->price * $item['quantity'];
-                $total += $subtotal;
+                $subTotal += $subtotal;
 
                 $order->orderItems()->create([
                     'product_id' => $product->id,
@@ -55,9 +68,36 @@ class OrderController extends Controller
                 ]);
 
                 $product->decrement('stock', $item['quantity']);
+                $product->incrementSalesCount($item['quantity']);
+                $product->refresh();
+                $product->checkStockLevel();
             }
 
-            $order->update(['total_price' => $total]);
+            // Apply coupon if provided
+            if (!empty($validated['coupon_code'])) {
+                try {
+                    $couponResult = $this->couponService->applyCoupon(
+                        $validated['coupon_code'],
+                        $subTotal,
+                        $request->user()->id
+                    );
+                    
+                    $discount = $couponResult['discount'];
+                    $couponId = $couponResult['coupon']->id;
+                } catch (\Exception $e) {
+                    abort(400, 'Invalid coupon: ' . $e->getMessage());
+                }
+            }
+
+            $totalPrice = $subTotal - $discount;
+
+            $order->update([
+                'sub_total' => $subTotal,
+                'discount' => $discount,
+                'coupon_id' => $couponId,
+                'total_price' => $totalPrice
+            ]);
+
             $admins = User::where('role', '=', 'admin')->get();
 
             foreach($admins as $admin){
@@ -65,7 +105,7 @@ class OrderController extends Controller
             }
             return response()->json([
                 'success' => true,
-                'order' => $order->load('items.product')
+                'order' => $order->load('orderItems.product', 'coupon')
             ], 201);
         });
     }
@@ -112,13 +152,16 @@ class OrderController extends Controller
                 ]);
 
                 $product->decrement('stock', $item['quantity']);
+                $product->incrementSalesCount($item['quantity']);
+                $product->refresh();
+                $product->checkStockLevel();
             }
 
             $order->update(['total_price' => $total]);
 
             return response()->json([
                 'success' => true,
-                'order' => $order->load('items.product')
+                'order' => $order->load('orderItems.product')
             ], 201);
         });
     }
@@ -126,7 +169,7 @@ class OrderController extends Controller
     // ✅ List Auth User Orders
     public function index(Request $request)
     {
-        $orders = $request->user()->orders()->with('items.product')->get();
+        $orders = $request->user()->orders()->with('orderItems.product')->get();
 
         return response()->json([
             'success' => true,
@@ -137,7 +180,7 @@ class OrderController extends Controller
     // ✅ Show Single Order
     public function show(Request $request, $id)
     {
-        $order = Order::with('items.product')->findOrFail($id);
+        $order = Order::with('orderItems.product')->findOrFail($id);
 
         if ($order->user_id && $order->user_id !== $request->user()->id) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
@@ -167,10 +210,17 @@ class OrderController extends Controller
         }
 
         $order->update(['status' => $status]);
+        
         $admins = User::where('role', 'admin')->get();
-        foreach($admins as $admin){
-        $admin->notify(new \App\Notifications\OrderStatusUpdatedNotification($order));
-}
+        foreach($admins as $admin) {
+            $admin->notify(new \App\Notifications\AdminOrderStatusUpdatedNotification($order, $old, $user));
+        }
+
+        // Notify the customer (only if they are NOT an admin to avoid duplicate notifications)
+        if ($order->user && $order->user->role !== 'admin') {
+            $order->user->notify(new \App\Notifications\OrderStatusUpdatedNotification($order));
+        }
+        
         // Audit log
         OrderStatusLog::create([
             'order_id' => $order->id,

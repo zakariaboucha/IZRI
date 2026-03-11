@@ -5,6 +5,7 @@ import EditProductModal from "../../components/admin/EditProductModal";
 import ConfirmDeleteModal from "../../components/admin/ConfirmDeleteModal";
 import LoadingOverlay from "../../components/common/LoadingOverlay";
 import BackAxios from "../../api/axios";
+import { Star, StarOff } from "lucide-react";
 
 export default function AdminProducts() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -17,6 +18,15 @@ export default function AdminProducts() {
 
   const { products, pagination, loading, fetchProducts } =
     useProducts(searchTerm, currentPage);
+
+  const toggleFeatured = async (productId) => {
+    try {
+      await BackAxios.patch(`/api/products/${productId}/toggle-featured`);
+      fetchProducts(); // Refresh the products list
+    } catch (error) {
+      console.error("Error toggling featured status:", error);
+    }
+  };
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -74,6 +84,7 @@ export default function AdminProducts() {
               <th className="p-3">Category</th>
               <th className="p-3">Price</th>
               <th className="p-3">Stock</th>
+              <th className="p-3 text-center">Featured</th>
               <th className="p-3 text-center">Actions</th>
             </tr>
           </thead>
@@ -81,7 +92,7 @@ export default function AdminProducts() {
           <tbody>
             {products.length === 0 ? (
               <tr>
-                <td colSpan="6" className="p-4 text-center text-gray-500">
+                <td colSpan="7" className="p-4 text-center text-gray-500">
                   No products found
                 </td>
               </tr>
@@ -127,6 +138,20 @@ export default function AdminProducts() {
                     >
                       {product.stock}
                     </span>
+                  </td>
+
+                  <td className="p-3 text-center">
+                    <button
+                      onClick={() => toggleFeatured(product.id)}
+                      className={`p-2 rounded-lg transition-colors ${
+                        product.featured
+                          ? "bg-yellow-100 text-yellow-600 hover:bg-yellow-200"
+                          : "bg-gray-100 text-gray-400 hover:bg-gray-200"
+                      }`}
+                      title={product.featured ? "Remove from featured" : "Mark as featured"}
+                    >
+                      {product.featured ? <Star className="w-5 h-5" /> : <StarOff className="w-5 h-5" />}
+                    </button>
                   </td>
 
                   <td className="p-3 text-center space-x-2">

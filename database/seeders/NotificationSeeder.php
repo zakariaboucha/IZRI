@@ -28,7 +28,8 @@ class NotificationSeeder extends Seeder
                     'title' => 'New Order',
                     'message' => 'Order #1234 created',
                     'order_id' => 1234,
-                    'url' => '/orders/1234'
+                    'url' => '/admin/orders',
+                    'type' => 'order_new'
                 ]),
                 'read_at' => null,
                 'created_at' => now()->subMinutes(5),
@@ -43,7 +44,8 @@ class NotificationSeeder extends Seeder
                     'title' => 'Order Status Updated',
                     'message' => 'Order #1235 is now shipped',
                     'order_id' => 1235,
-                    'url' => '/orders/1235'
+                    'url' => '/admin/orders',
+                    'type' => 'admin_order_status'
                 ]),
                 'read_at' => now()->subHour(),
                 'created_at' => now()->subHour(),
@@ -58,7 +60,8 @@ class NotificationSeeder extends Seeder
                     'title' => 'Low Stock',
                     'message' => 'iPhone 13 stock is low',
                     'product_id' => 42,
-                    'url' => '/products/42'
+                    'url' => '/admin/low-stock',
+                    'type' => 'stock_low'
                 ]),
                 'read_at' => null,
                 'created_at' => now()->subDay(),

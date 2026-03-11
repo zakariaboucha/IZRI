@@ -75,6 +75,7 @@ class StockController extends Controller
         // Update the stock
         $product->stock = $newStock;
         $product->save();
+        $product->checkStockLevel();
 
         // Create stock movement record (you'll need to create this table)
         $this->createStockMovement($product, $oldStock, $newStock, 'adjustment', $user);

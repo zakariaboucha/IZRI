@@ -11,9 +11,12 @@ class Order extends Model
 
     protected $fillable = [
         'user_id',
+        'coupon_id',
         'name',
         'email', 
         'phone',
+        'sub_total',
+        'discount',
         'total_price',
         'status',
     ];
@@ -26,6 +29,12 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
+    // An order can belong to a coupon
+    public function coupon()
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
     // An order has many order items
     public function orderItems()
     {
@@ -33,5 +42,8 @@ class Order extends Model
     }
 
     // Alias for orderItems (used in OrderController)
-    
+    public function items()
+    {
+        return $this->orderItems();
+    }
 }

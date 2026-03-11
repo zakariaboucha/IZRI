@@ -11,10 +11,12 @@ class Appointment extends Model
 
     protected $fillable = [
         'user_id',
+        'type',
         'date',
         'time',
         'status',
-        'notes'
+        'notes',
+        'reminder_sent'
     ];
 
     // Relationships

@@ -1,16 +1,18 @@
 import BackAxios from "../api/axios";
 
 const orderService = {
-
-  getAll: (page = 1) => {
-    return BackAxios.get(`/api/admin/orders?page=${page}`);
+  getUserOrders: () => {
+    return BackAxios.get("/api/orders");
   },
-
-  
-  updateStatus: (id, action = "next") => {
-    return BackAxios.patch(`/api/admin/orders/${id}/status`, { action });
-}
-
+  getOrderDetails: (id) => {
+    return BackAxios.get(`/api/orders/${id}`);
+  },
+  placeOrder: (orderData) => {
+    return BackAxios.post("/api/orders", orderData);
+  },
+  placeGuestOrder: (orderData) => {
+    return BackAxios.post("/api/orders/guest", orderData);
+  }
 };
 
 export default orderService;

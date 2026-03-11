@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import { 
   FiHome, FiUsers, FiSettings, 
   FiBox, FiShoppingCart, FiCalendar, FiActivity, FiTag,
-  FiPackage, FiAlertTriangle, FiTrendingUp
+  FiPackage, FiAlertTriangle, FiTrendingUp, FiPercent, FiGift
 } from "react-icons/fi";
 
 export default function Sidebar({ collapsed }) {
@@ -62,6 +62,30 @@ export default function Sidebar({ collapsed }) {
               )}
               <FiTag />
               {!collapsed && "Categories"}
+            </>
+          )}
+        </NavLink>
+
+        <NavLink to="/admin/offers" className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <span className="absolute left-0 top-0 h-full w-1 bg-blue-600 rounded-r-lg"></span>
+              )}
+              <FiPercent />
+              {!collapsed && "Offers"}
+            </>
+          )}
+        </NavLink>
+
+        <NavLink to="/admin/coupons" className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <span className="absolute left-0 top-0 h-full w-1 bg-blue-600 rounded-r-lg"></span>
+              )}
+              <FiGift />
+              {!collapsed && "Coupons"}
             </>
           )}
         </NavLink>

@@ -18,7 +18,7 @@ class LowStockNotification extends Notification
 
  public function via($notifiable)
  {
-   return ['database','broadcast'];
+   return ['database'];
  }
 
  public function toDatabase($notifiable)
@@ -27,7 +27,8 @@ class LowStockNotification extends Notification
      "title" => "Low Stock",
      "message" => $this->product->name." stock is low",
      "product_id" => $this->product->id,
-     "url" => "/products/".$this->product->id
+     "url" => "/admin/low-stock",
+     "type" => "stock_low"
    ];
  }
 }

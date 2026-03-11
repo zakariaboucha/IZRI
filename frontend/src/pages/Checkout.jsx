@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
+import {
   ShoppingBag,
   User,
   Mail,
@@ -24,37 +24,20 @@ import {
   Minus,
   X
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-
-// Sample cart data for testing
-const sampleCartItems = [
-  {
-    id: 1,
-    name: "Ray-Ban RB3025 Aviator Classic",
-    price: 189.99,
-    discountPrice: 149.99,
-    quantity: 1,
-    image: "/api/placeholder/100/100"
-  },
-  {
-    id: 2,
-    name: "Oakley Holbrook Prizm Sunglasses",
-    price: 221.00,
-    quantity: 1,
-    image: "/api/placeholder/100/100"
-  },
-  {
-    id: 3,
-    name: "Gucci GG0356S Round Sunglasses",
-    price: 425.00,
-    discountPrice: 389.99,
-    quantity: 1,
-    image: "/api/placeholder/100/100"
-  }
-];
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/userContext';
+import BackAxios from '../api/axios';
 
 const Checkout = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { cartItems, clearCart } = useCart();
+  const { user } = useAuth();
+
+  // Read state passed from Cart page
+  const cartState = location.state || {};
+  const [appliedPromo, setAppliedPromo] = useState(cartState.appliedCoupon || null);
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [showToast, setShowToast] = useState({ show: false, message: '', type: '' });
@@ -66,11 +49,7 @@ const Checkout = () => {
     email: '',
     phone: '',
     addressLine1: '',
-    addressLine2: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    country: 'United States'
+    city: ''
   });
 
   const [billingInfo, setBillingInfo] = useState({
@@ -79,11 +58,7 @@ const Checkout = () => {
     email: '',
     phone: '',
     addressLine1: '',
-    addressLine2: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    country: 'United States'
+    city: ''
   });
 
   const [paymentMethod, setPaymentMethod] = useState('card');
@@ -95,19 +70,9 @@ const Checkout = () => {
   });
 
   const [shippingOption, setShippingOption] = useState('standard');
-  const [promoCode, setPromoCode] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState(null);
   const [orderNotes, setOrderNotes] = useState('');
   const [createAccount, setCreateAccount] = useState(false);
   const [password, setPassword] = useState('');
-
-  const [cartItems] = useState(sampleCartItems);
-
-  // Countries list
-  const countries = [
-    'United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', 
-    'France', 'Italy', 'Spain', 'Japan', 'China', 'India', 'Brazil'
-  ];
 
   // Shipping options
   const shippingOptions = [
@@ -145,10 +110,11 @@ const Checkout = () => {
   const calculateDiscount = () => {
     if (!appliedPromo) return 0;
     const subtotal = calculateSubtotal();
-    if (appliedPromo.type === 'percentage') {
-      return subtotal * (appliedPromo.value / 100);
+    const coupon = appliedPromo.coupon || appliedPromo;
+    if (coupon.type === 'percentage') {
+      return subtotal * (Number(coupon.value) / 100);
     } else {
-      return appliedPromo.value;
+      return Number(coupon.value);
     }
   };
 
@@ -158,16 +124,16 @@ const Checkout = () => {
 
   // Form validation
   const validateShippingInfo = () => {
-    const required = ['fullName', 'email', 'phone', 'addressLine1', 'city', 'state', 'zipCode'];
+    const required = ['fullName', 'email', 'phone', 'addressLine1', 'city'];
     return required.every(field => shippingInfo[field].trim() !== '');
   };
 
   const validatePaymentInfo = () => {
     if (paymentMethod === 'card') {
       return cardInfo.cardNumber.replace(/\s/g, '').length === 16 &&
-             cardInfo.cardName.trim() !== '' &&
-             cardInfo.expiryDate.length === 5 &&
-             cardInfo.cvv.length === 3;
+        cardInfo.cardName.trim() !== '' &&
+        cardInfo.expiryDate.length === 5 &&
+        cardInfo.cvv.length === 3;
     }
     return true;
   };
@@ -207,30 +173,6 @@ const Checkout = () => {
     return v;
   };
 
-  // Promo code handling
-  const applyPromoCode = () => {
-    if (!promoCode.trim()) {
-      triggerNotification('Please enter a promo code', 'warning');
-      return;
-    }
-
-    // Simulate promo code validation
-    const promoCodes = {
-      'SAVE10': { type: 'percentage', value: 10, description: '10% off' },
-      'SAVE20': { type: 'percentage', value: 20, description: '20% off' },
-      'FLAT50': { type: 'fixed', value: 50, description: '$50 off' }
-    };
-
-    const promo = promoCodes[promoCode.toUpperCase()];
-    if (promo) {
-      setAppliedPromo(promo);
-      triggerNotification(`Promo code applied: ${promo.description}`, 'success');
-      setPromoCode('');
-    } else {
-      triggerNotification('Invalid promo code', 'error');
-    }
-  };
-
   // Toast notification
   const triggerNotification = (message, type) => {
     setShowToast({ show: true, message, type });
@@ -240,13 +182,17 @@ const Checkout = () => {
   };
 
   // Handle step navigation
-  const nextStep = () => {
+  const nextStep = async () => {
     if (currentStep === 1 && !validateShippingInfo()) {
       triggerNotification('Please fill in all required shipping information', 'error');
       return;
     }
     if (currentStep === 2 && !validatePaymentInfo()) {
       triggerNotification('Please complete payment information', 'error');
+      return;
+    }
+    if (currentStep === 3) {
+      await placeOrder();
       return;
     }
     setCurrentStep(prev => Math.min(prev + 1, 4));
@@ -259,14 +205,45 @@ const Checkout = () => {
   // Place order
   const placeOrder = async () => {
     setLoading(true);
-    
-    // Simulate order processing
-    setTimeout(() => {
+
+    try {
+      const orderData = {
+        products: cartItems.map(item => ({
+          id: item.id,
+          quantity: item.quantity
+        })),
+        coupon_code: appliedPromo?.coupon?.code || appliedPromo?.code || null
+      };
+
+      let response;
+      if (user) {
+        // Authenticated order
+        response = await BackAxios.post('/api/orders', orderData);
+      } else {
+        // Guest order
+        const guestData = {
+          ...orderData,
+          name: shippingInfo.fullName,
+          email: shippingInfo.email,
+          phone: shippingInfo.phone
+        };
+        response = await BackAxios.post('/api/orders/guest', guestData);
+      }
+
+      if (response.data.success) {
+        await clearCart();
+        setCurrentStep(4);
+        triggerNotification('Order placed successfully! 🎉', 'success');
+      } else {
+        triggerNotification(response.data.message || 'Failed to place order', 'error');
+      }
+    } catch (error) {
+      console.error('Order placement error:', error);
+      const errorMessage = error.response?.data?.message || 'Error occurred while placing order. Please try again.';
+      triggerNotification(errorMessage, 'error');
+    } finally {
       setLoading(false);
-      triggerNotification('Order placed successfully! 🎉', 'success');
-      // Navigate to order confirmation page
-      navigate('/order-confirmation');
-    }, 2000);
+    }
   };
 
   // Step indicator
@@ -317,10 +294,17 @@ const Checkout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pt-28 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
+          <button
+            onClick={() => navigate('/cart')}
+            className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 mb-4 transition-colors"
+          >
+            <ArrowLeft size={18} />
+            Back to Cart
+          </button>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Checkout</h1>
           <p className="text-gray-600 dark:text-gray-400">
             Complete your order in just a few steps
@@ -334,11 +318,10 @@ const Checkout = () => {
               initial={{ opacity: 0, y: -50 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -50 }}
-              className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${
-                showToast.type === 'success' ? 'bg-green-500' :
+              className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${showToast.type === 'success' ? 'bg-green-500' :
                 showToast.type === 'error' ? 'bg-red-500' :
-                showToast.type === 'warning' ? 'bg-orange-500' : 'bg-blue-500'
-              } text-white`}
+                  showToast.type === 'warning' ? 'bg-orange-500' : 'bg-blue-500'
+                } text-white`}
             >
               {showToast.message}
             </motion.div>
@@ -352,31 +335,28 @@ const Checkout = () => {
               const Icon = step.icon;
               const isActive = currentStep === step.id;
               const isCompleted = currentStep > step.id;
-              
+
               return (
                 <div key={step.id} className="flex items-center">
-                  <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
-                    isActive 
-                      ? 'border-blue-600 bg-blue-600 text-white' 
-                      : isCompleted 
-                        ? 'border-green-600 bg-green-600 text-white'
-                        : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400'
-                  }`}>
+                  <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${isActive
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : isCompleted
+                      ? 'border-green-600 bg-green-600 text-white'
+                      : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400'
+                    }`}>
                     <Icon size={20} />
                   </div>
-                  <span className={`ml-3 text-sm font-medium ${
-                    isActive 
-                      ? 'text-blue-600 dark:text-blue-400' 
-                      : isCompleted 
-                        ? 'text-green-600 dark:text-green-400'
-                        : 'text-gray-500 dark:text-gray-400'
-                  }`}>
+                  <span className={`ml-3 text-sm font-medium ${isActive
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : isCompleted
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-gray-500 dark:text-gray-400'
+                    }`}>
                     {step.name}
                   </span>
                   {index < steps.length - 1 && (
-                    <div className={`flex-1 h-0.5 mx-4 ${
-                      isCompleted ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'
-                    }`} />
+                    <div className={`flex-1 h-0.5 mx-4 ${isCompleted ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'
+                      }`} />
                   )}
                 </div>
               );
@@ -398,7 +378,7 @@ const Checkout = () => {
                   <MapPin size={24} />
                   Shipping Information
                 </h2>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -412,7 +392,7 @@ const Checkout = () => {
                       placeholder="John Doe"
                     />
                   </div>
-                  
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Email Address *
@@ -425,7 +405,7 @@ const Checkout = () => {
                       placeholder="john@example.com"
                     />
                   </div>
-                  
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Phone Number *
@@ -438,25 +418,10 @@ const Checkout = () => {
                       placeholder="+1 (555) 123-4567"
                     />
                   </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Country *
-                    </label>
-                    <select
-                      value={shippingInfo.country}
-                      onChange={(e) => setShippingInfo(prev => ({ ...prev, country: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                    >
-                      {countries.map(country => (
-                        <option key={country} value={country}>{country}</option>
-                      ))}
-                    </select>
-                  </div>
-                  
+
                   <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Address Line 1 *
+                      Address / Street *
                     </label>
                     <input
                       type="text"
@@ -466,20 +431,7 @@ const Checkout = () => {
                       placeholder="123 Main Street"
                     />
                   </div>
-                  
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Address Line 2
-                    </label>
-                    <input
-                      type="text"
-                      value={shippingInfo.addressLine2}
-                      onChange={(e) => setShippingInfo(prev => ({ ...prev, addressLine2: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                      placeholder="Apartment, suite, etc."
-                    />
-                  </div>
-                  
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       City *
@@ -490,32 +442,6 @@ const Checkout = () => {
                       onChange={(e) => setShippingInfo(prev => ({ ...prev, city: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
                       placeholder="New York"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      State / Province *
-                    </label>
-                    <input
-                      type="text"
-                      value={shippingInfo.state}
-                      onChange={(e) => setShippingInfo(prev => ({ ...prev, state: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                      placeholder="NY"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      ZIP / Postal Code *
-                    </label>
-                    <input
-                      type="text"
-                      value={shippingInfo.zipCode}
-                      onChange={(e) => setShippingInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                      placeholder="10001"
                     />
                   </div>
                 </div>
@@ -545,7 +471,7 @@ const Checkout = () => {
                     <CreditCard size={24} />
                     Billing Information
                   </h2>
-                  
+
                   <div className="mb-4">
                     <label className="flex items-center gap-2">
                       <input
@@ -571,10 +497,10 @@ const Checkout = () => {
                           value={billingInfo.fullName}
                           onChange={(e) => setBillingInfo(prev => ({ ...prev, fullName: e.target.value }))}
                           className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                          placeholder="John Doe"
+                          placeholder="enter your full name"
                         />
                       </div>
-                      
+
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           Email Address *
@@ -584,10 +510,10 @@ const Checkout = () => {
                           value={billingInfo.email}
                           onChange={(e) => setBillingInfo(prev => ({ ...prev, email: e.target.value }))}
                           className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                          placeholder="john@example.com"
+                          placeholder="example@example.com"
                         />
                       </div>
-                      
+
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           Phone Number *
@@ -600,25 +526,10 @@ const Checkout = () => {
                           placeholder="+1 (555) 123-4567"
                         />
                       </div>
-                      
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          Country *
-                        </label>
-                        <select
-                          value={billingInfo.country}
-                          onChange={(e) => setBillingInfo(prev => ({ ...prev, country: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                        >
-                          {countries.map(country => (
-                            <option key={country} value={country}>{country}</option>
-                          ))}
-                        </select>
-                      </div>
-                      
+
                       <div className="md:col-span-2">
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          Address Line 1 *
+                          Address / Street *
                         </label>
                         <input
                           type="text"
@@ -628,7 +539,7 @@ const Checkout = () => {
                           placeholder="123 Main Street"
                         />
                       </div>
-                      
+
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           City *
@@ -641,32 +552,6 @@ const Checkout = () => {
                           placeholder="New York"
                         />
                       </div>
-                      
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          State / Province *
-                        </label>
-                        <input
-                          type="text"
-                          value={billingInfo.state}
-                          onChange={(e) => setBillingInfo(prev => ({ ...prev, state: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                          placeholder="NY"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                          ZIP / Postal Code *
-                        </label>
-                        <input
-                          type="text"
-                          value={billingInfo.zipCode}
-                          onChange={(e) => setBillingInfo(prev => ({ ...prev, zipCode: e.target.value }))}
-                          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                          placeholder="10001"
-                        />
-                      </div>
                     </div>
                   )}
                 </div>
@@ -674,7 +559,7 @@ const Checkout = () => {
                 {/* Payment Method */}
                 <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Payment Method</h2>
-                  
+
                   <div className="space-y-4">
                     <label className="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
                       <input
@@ -688,7 +573,7 @@ const Checkout = () => {
                       <CreditCard size={20} />
                       <span className="font-medium text-gray-900 dark:text-white">Credit/Debit Card</span>
                     </label>
-                    
+
                     <label className="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
                       <input
                         type="radio"
@@ -703,7 +588,7 @@ const Checkout = () => {
                       </div>
                       <span className="font-medium text-gray-900 dark:text-white">PayPal</span>
                     </label>
-                    
+
                     <label className="flex items-center gap-3 p-4 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
                       <input
                         type="radio"
@@ -733,7 +618,7 @@ const Checkout = () => {
                           placeholder="1234 5678 9012 3456"
                         />
                       </div>
-                      
+
                       <div className="md:col-span-2">
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           Name on Card *
@@ -746,7 +631,7 @@ const Checkout = () => {
                           placeholder="John Doe"
                         />
                       </div>
-                      
+
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           Expiry Date *
@@ -760,7 +645,7 @@ const Checkout = () => {
                           placeholder="MM/YY"
                         />
                       </div>
-                      
+
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                           CVV *
@@ -806,7 +691,7 @@ const Checkout = () => {
                 {/* Shipping Options */}
                 <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Shipping Options</h2>
-                  
+
                   <div className="space-y-3">
                     {shippingOptions.map(option => (
                       <label key={option.id} className="flex items-center justify-between p-4 border border-gray-200 dark:border-gray-600 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
@@ -847,7 +732,7 @@ const Checkout = () => {
                 {/* Account Creation */}
                 <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm">
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Create Account</h2>
-                  
+
                   <label className="flex items-center gap-2 mb-4">
                     <input
                       type="checkbox"
@@ -910,7 +795,7 @@ const Checkout = () => {
                 <p className="text-gray-600 dark:text-gray-400 mb-6">
                   Thank you for your order. We'll send you a confirmation email shortly.
                 </p>
-                
+
                 <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-6">
                   <div className="text-sm text-gray-600 dark:text-gray-400">
                     <div>Order Number: <span className="font-medium text-gray-900 dark:text-white">ORD-2024-001</span></div>
@@ -938,11 +823,10 @@ const Checkout = () => {
 
           {/* Order Summary */}
           <div className="lg:col-span-1">
-            <div className={`bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm transition-all ${
-              isSticky ? 'sticky top-4' : ''
-            }`}>
+            <div className={`bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm transition-all ${isSticky ? 'sticky top-4' : ''
+              }`}>
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Order Summary</h2>
-              
+
               {/* Cart Items */}
               <div className="space-y-4 mb-6">
                 {cartItems.map((item) => {
@@ -985,41 +869,6 @@ const Checkout = () => {
                 })}
               </div>
 
-              {/* Promo Code */}
-              <div className="mb-6">
-                <div className="flex gap-2">
-                  <div className="flex-1 relative">
-                    <Tag className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                    <input
-                      type="text"
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      placeholder="Promo code"
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                    />
-                  </div>
-                  <button
-                    onClick={applyPromoCode}
-                    className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                  >
-                    Apply
-                  </button>
-                </div>
-                {appliedPromo && (
-                  <div className="mt-2 flex items-center justify-between text-sm">
-                    <span className="text-green-600 dark:text-green-400">
-                      {appliedPromo.description} applied
-                    </span>
-                    <button
-                      onClick={() => setAppliedPromo(null)}
-                      className="text-red-500 hover:text-red-600"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                )}
-              </div>
-
               {/* Price Summary */}
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
@@ -1031,7 +880,7 @@ const Checkout = () => {
 
                 {appliedPromo && (
                   <div className="flex justify-between text-green-600">
-                    <span>Discount ({appliedPromo.description})</span>
+                    <span>Discount ({appliedPromo.description || appliedPromo.coupon?.code || 'Coupon'})</span>
                     <span className="font-medium">
                       -${calculateDiscount().toFixed(2)}
                     </span>

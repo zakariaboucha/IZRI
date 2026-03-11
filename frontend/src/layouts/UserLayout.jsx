@@ -1,108 +1,73 @@
-
-import { NavLink, Outlet,  } from "react-router-dom";
-import BackAxios from "../api/axios";
-import  { useAuth } from "../context/userContext.jsx";
+import React, { useState, useEffect } from 'react';
+import { Outlet } from "react-router-dom";
+import Sidebar from "../components/dashboard/Sidebar";
+import Topbar from "../components/dashboard/Topbar";
+import FAB from "../components/dashboard/FAB";
+import { NotificationProvider } from "../context/NotificationContext";
 
 export default function UserLayout() {
-  const {user,logout} = useAuth();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
-  
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        setIsCollapsed(true);
+      } else {
+        setIsCollapsed(false);
+      }
+    };
+
+    handleResize(); // Initial check
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   return (
-    <div className="min-h-screen flex bg-black-100">
+    <NotificationProvider>
+    <div className="flex h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300 font-sans text-gray-900 dark:text-gray-100 overflow-hidden relative selection:bg-blue-500/30">
 
-      {/* 🔹 Sidebar */}
-      <aside className="w-64 bg-white shadow-lg hidden md:block">
-        <div className="p-6 border-b">
-          <h2 className="text-xl font-bold text-blue-600">Dashboard</h2>
-        </div>
-      <div className="p-6 border-b flex flex-col items-center">
-          {/* Profile Photo */}
-          <div className="w-24 h-24 rounded-full overflow-hidden mb-2">
-            {user.photo ? (
-              <img
-                src={`${import.meta.env.VITE_API_URL}/storage/${user.photo}`}
-                alt="Profile"
-                className="w-full h-full object-cover"
-              />
-            ) : ''}
+      {/* 🔹 Background Effects (Animated Gradients for 2026 feel) */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-blue-500/10 dark:bg-blue-600/10 blur-[120px] rounded-full animate-pulse-slow"></div>
+        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-indigo-500/10 dark:bg-indigo-600/10 blur-[150px] rounded-full animate-blob"></div>
+      </div>
+
+      {/* 🔹 Sidebar Overlay for Mobile */}
+      {isMobile && !isCollapsed && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 transition-opacity"
+          onClick={() => setIsCollapsed(true)}
+        />
+      )}
+
+      {/* 🔹 Sidebar (Fixed or Collapsible) */}
+      <div className={`z-40 ${isMobile && !isCollapsed ? 'fixed inset-y-0 left-0 shadow-2xl' : 'relative'} h-full`}>
+        <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
+      </div>
+
+      {/* 🔹 Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 z-10 overflow-hidden relative">
+        <Topbar
+          isCollapsed={isCollapsed}
+          setIsCollapsed={setIsCollapsed}
+          isMobile={isMobile}
+        />
+
+        <main className="flex-1 overflow-x-hidden overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-7xl w-full">
+            <Outlet />
           </div>
-
-          <h2 className="text-lg font-bold text-gray-700">{user.name}</h2>
-          <p className="text-sm text-gray-500">{user.email}</p>
-        </div>
-       <nav className="p-4 space-y-2">
-  <NavLink
-    to="/dashboard"
-    end
-    className={({ isActive }) =>
-      `block px-4 py-2 rounded-lg transition ${
-        isActive
-          ? "bg-blue-600 text-white"
-          : "text-gray-700 hover:bg-gray-100"
-      }`
-    }
-  >
-    Overview
-  </NavLink>
-
-  <NavLink
-    to="/dashboard/profile"
-    className={({ isActive }) =>
-      `block px-4 py-2 rounded-lg transition ${
-        isActive
-          ? "bg-blue-600 text-white"
-          : "text-gray-700 hover:bg-gray-100"
-      }`
-    }
-  >
-    Profile
-  </NavLink>
-
-  <NavLink
-    to="/dashboard/settings"
-    className={({ isActive }) =>
-      `block px-4 py-2 rounded-lg transition ${
-        isActive
-          ? "bg-blue-600 text-white"
-          : "text-gray-700 hover:bg-gray-100"
-      }`
-    }
-  >
-    Settings
-  </NavLink>
-
-  <button
-    onClick={logout}
-    className="w-full text-left px-4 py-2 text-red-500 hover:bg-red-50 rounded-lg"
-  >
-    Logout
-  </button>
-</nav>
-      </aside>
-
-      {/* 🔹 Main Content */}
-      <div className="flex-1 flex flex-col">
-
-        {/* 🔹 Top Navbar */}
-        <header className="bg-white shadow-md px-6 py-4 flex justify-between items-center">
-          <h1 className="text-lg font-semibold text-gray-700">
-            Welcome, {user.name}
-          </h1>
-
-          <button
-            onClick={logout}
-            className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition"
-          >
-            Logout
-          </button>
-        </header>
-
-        {/* 🔹 Page Content */}
-        <main className="flex-1 p-6">
-          <Outlet />
         </main>
       </div>
+
+      {/* 🔹 Global Floating Action Button */}
+      <FAB />
+
     </div>
+    </NotificationProvider>
   );
 }
+

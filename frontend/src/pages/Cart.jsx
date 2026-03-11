@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { 
-  Heart, 
-  Trash2, 
-  Plus, 
-  Minus, 
+import {
+  Heart,
+  Trash2,
+  Plus,
+  Minus,
   ShoppingBag,
   Tag,
   Truck,
@@ -16,6 +17,9 @@ import {
 import { useDarkMode } from '../context/DarkModeContext';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/products/ProductCard';
+import CouponInput from '../components/client/CouponInput';
+import BackAxios from '../api/axios';
+import { getImageUrl } from '../api/utils';
 
 // Sample related products
 const sampleRelatedProducts = [
@@ -63,17 +67,16 @@ const sampleRelatedProducts = [
 ];
 
 const Cart = () => {
+  const navigate = useNavigate();
   const { isDarkMode } = useDarkMode();
-  const { 
-    cartItems, 
-    cartCount, 
-    cartTotal, 
+  const {
+    cartItems,
+    cartCount,
     isLoading,
-    removeFromCart, 
+    removeFromCart,
     updateQuantity
   } = useCart();
-  const [promoCode, setPromoCode] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [wishlist, setWishlist] = useState([]);
   const [showToast, setShowToast] = useState({ show: false, message: '', type: '' });
   const [isSticky, setIsSticky] = useState(false);
@@ -100,21 +103,28 @@ const Cart = () => {
   };
 
   const calculateDiscount = () => {
-    if (!appliedPromo) return 0;
+    if (!appliedCoupon) return 0;
     const subtotal = calculateSubtotal();
-    if (appliedPromo.type === 'percentage') {
-      return subtotal * (appliedPromo.value / 100);
+    if (appliedCoupon.coupon.type === 'percentage') {
+      return subtotal * (Number(appliedCoupon.coupon.value) / 100);
     } else {
-      return appliedPromo.value;
+      return Number(appliedCoupon.coupon.value);
     }
+  };
+
+  const calculateFinalTotal = () => {
+    const subtotal = calculateSubtotal();
+    const tax = calculateTax();
+    const discount = calculateDiscount();
+    return subtotal + tax - discount;
   };
 
   // Quantity management
   const handleUpdateQuantity = (id, newQuantity) => {
     if (newQuantity < 1) return;
-    
+
     updateQuantity(id, newQuantity);
-    
+
     const item = cartItems.find(item => item.id === id);
     if (item && newQuantity > item.stock) {
       triggerNotification(`Only ${item.stock} items available in stock`, 'warning');
@@ -147,28 +157,33 @@ const Cart = () => {
     handleRemoveItem(id);
   };
 
-  // Promo code handling
-  const applyPromoCode = () => {
-    if (!promoCode.trim()) {
-      triggerNotification('Please enter a promo code', 'warning');
+  // Checkout handling
+  const handleCheckout = () => {
+    if (cartItems.length === 0) {
+      triggerNotification('Your cart is empty', 'error');
       return;
     }
+    navigate('/checkout', {
+      state: {
+        appliedCoupon: appliedCoupon,
+        subtotal: calculateSubtotal(),
+        discount: calculateDiscount(),
+        tax: calculateTax(),
+        total: calculateFinalTotal(),
+      }
+    });
+  };
 
-    // Simulate promo code validation
-    const promoCodes = {
-      'SAVE10': { type: 'percentage', value: 10, description: '10% off' },
-      'SAVE20': { type: 'percentage', value: 20, description: '20% off' },
-      'FLAT50': { type: 'fixed', value: 50, description: '$50 off' }
-    };
+  // Coupon handling
+  const handleCouponApplied = (couponData) => {
+    console.log('Coupon data received:', couponData);
+    setAppliedCoupon(couponData);
+    triggerNotification('Coupon applied successfully!', 'success');
+  };
 
-    const promo = promoCodes[promoCode.toUpperCase()];
-    if (promo) {
-      setAppliedPromo(promo);
-      triggerNotification(`Promo code applied: ${promo.description}`, 'success');
-      setPromoCode('');
-    } else {
-      triggerNotification('Invalid promo code', 'error');
-    }
+  const handleCouponRemoved = () => {
+    setAppliedCoupon(null);
+    triggerNotification('Coupon removed', 'info');
   };
 
   // Toast notification
@@ -209,7 +224,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pt-28 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
@@ -223,11 +238,10 @@ const Cart = () => {
         <AnimatePresence>
           {showToast.show && (
             <div
-              className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${
-                showToast.type === 'success' ? 'bg-green-500' :
+              className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${showToast.type === 'success' ? 'bg-green-500' :
                 showToast.type === 'error' ? 'bg-red-500' :
-                showToast.type === 'warning' ? 'bg-orange-500' : 'bg-blue-500'
-              } text-white`}
+                  showToast.type === 'warning' ? 'bg-orange-500' : 'bg-blue-500'
+                } text-white`}
             >
               {showToast.message}
             </div>
@@ -246,7 +260,10 @@ const Cart = () => {
                 <p className="text-gray-600 dark:text-gray-400 mb-4">
                   Looks like you haven't added any glasses to your cart yet
                 </p>
-                <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                <button
+                  onClick={() => navigate('/products')}
+                  className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                >
                   Continue Shopping
                 </button>
               </div>
@@ -266,7 +283,7 @@ const Cart = () => {
                       {/* Product Image */}
                       <div className="relative">
                         <img
-                          src={item.image}
+                          src={getImageUrl(item.image)}
                           alt={item.name}
                           className="w-24 h-24 object-cover rounded-lg"
                         />
@@ -311,11 +328,10 @@ const Cart = () => {
                           <div className="flex gap-2">
                             <button
                               onClick={() => toggleWishlist(item.id)}
-                              className={`p-2 rounded-lg transition-colors ${
-                                isInWishlist
-                                  ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400'
-                                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:hover:bg-gray-600'
-                              }`}
+                              className={`p-2 rounded-lg transition-colors ${isInWishlist
+                                ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400 dark:hover:bg-gray-600'
+                                }`}
                             >
                               <Heart size={18} fill={isInWishlist ? 'currentColor' : 'none'} />
                             </button>
@@ -357,12 +373,11 @@ const Cart = () => {
                             <div className="text-sm font-semibold text-gray-900 dark:text-white">
                               ${(currentPrice * item.quantity).toFixed(2)}
                             </div>
-                            <div className={`text-xs ${
-                              isOutOfStock ? 'text-red-500' : 
+                            <div className={`text-xs ${isOutOfStock ? 'text-red-500' :
                               item.stock <= 5 ? 'text-orange-500' : 'text-green-500'
-                            }`}>
-                              {isOutOfStock ? 'Out of Stock' : 
-                               item.stock <= 5 ? `Only ${item.stock} left` : 'In Stock'}
+                              }`}>
+                              {isOutOfStock ? 'Out of Stock' :
+                                item.stock <= 5 ? `Only ${item.stock} left` : 'In Stock'}
                             </div>
                           </div>
                         </div>
@@ -386,9 +401,8 @@ const Cart = () => {
 
           {/* Price Summary */}
           <div className="lg:col-span-1">
-            <div className={`bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm sticky top-4 transition-all ${
-              isSticky ? 'shadow-lg' : ''
-            }`}>
+            <div className={`bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm sticky top-4 transition-all ${isSticky ? 'shadow-lg' : ''
+              }`}>
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
                 Order Summary
               </h2>
@@ -401,9 +415,9 @@ const Cart = () => {
                   </span>
                 </div>
 
-                {appliedPromo && (
+                {appliedCoupon && (
                   <div className="flex justify-between text-green-600">
-                    <span>Discount ({appliedPromo.description})</span>
+                    <span>Discount ({appliedCoupon.coupon.type === 'fixed' ? `$${appliedCoupon.coupon.value} off` : `${appliedCoupon.coupon.value}% off`})</span>
                     <span className="font-medium">
                       -${calculateDiscount().toFixed(2)}
                     </span>
@@ -425,35 +439,27 @@ const Cart = () => {
                 <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
                   <div className="flex justify-between text-lg font-semibold text-gray-900 dark:text-white">
                     <span>Total</span>
-                    <span>${cartTotal.toFixed(2)}</span>
+                    <span>${calculateFinalTotal().toFixed(2)}</span>
                   </div>
                 </div>
               </div>
 
-              {/* Promo Code */}
+              {/* Coupon Input */}
               <div className="mb-6">
-                <div className="flex gap-2">
-                  <div className="flex-1 relative">
-                    <Tag className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                    <input
-                      type="text"
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      placeholder="Promo code"
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-                    />
-                  </div>
-                  <button
-                    onClick={applyPromoCode}
-                    className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-                  >
-                    Apply
-                  </button>
-                </div>
+                <CouponInput
+                  total={calculateSubtotal()}
+                  onCouponApplied={handleCouponApplied}
+                  onCouponRemoved={handleCouponRemoved}
+                  isDarkMode={isDarkMode}
+                />
               </div>
 
               {/* Checkout Button */}
-              <button className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 mb-4">
+              <button
+                onClick={handleCheckout}
+                disabled={cartItems.length === 0}
+                className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 mb-4 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
                 <ShoppingBag size={20} />
                 Proceed to Checkout
               </button>
@@ -484,7 +490,7 @@ const Cart = () => {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onQuickView={() => {}}
+                  onQuickView={() => { }}
                   onAddToCart={() => triggerNotification('Added to cart', 'success')}
                   onToggleWishlist={(id) => toggleWishlist(id)}
                   isInWishlist={wishlist.includes(product.id)}

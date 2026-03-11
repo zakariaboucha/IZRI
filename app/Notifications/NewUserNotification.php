@@ -18,7 +18,7 @@ class NewUserNotification extends Notification
 
  public function via($notifiable)
  {
-   return ['database','broadcast'];
+   return ['database'];
  }
 
  public function toDatabase($notifiable)
@@ -29,5 +29,15 @@ class NewUserNotification extends Notification
      "user_id" => $this->user->id,
      "url" => "/users/".$this->user->id
    ];
+ }
+
+ public function toBroadcast($notifiable)
+ {
+   return new \Illuminate\Notifications\Messages\BroadcastMessage([
+     'title' => 'New User Registered',
+     'message' => $this->user->name.' has registered',
+     'user_id' => $this->user->id,
+     'url' => '/users/'.$this->user->id
+   ]);
  }
 }

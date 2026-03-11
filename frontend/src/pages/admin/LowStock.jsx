@@ -24,9 +24,10 @@ export default function LowStock() {
 
   
 
-  const getStockStatus = (stock) => {
-    if (stock === 0) return { color: "bg-red-100 text-red-700", label: "Out of Stock" };
-    if (stock <= 5) return { color: "bg-red-100 text-red-600", label: "Critical" };
+  const getStockStatus = (item) => {
+    if (item.stock === 0) return { color: "bg-red-100 text-red-700", label: "Out of Stock" };
+    // If stock is half or less of its low limit, consider it critical
+    if (item.stock <= (item.low_stock_limit / 2) || item.stock <= 2) return { color: "bg-red-100 text-red-600", label: "Critical" };
     return { color: "bg-yellow-100 text-yellow-700", label: "Low" };
   };
 
@@ -49,9 +50,9 @@ export default function LowStock() {
           </p>
         </div>
         <div className="bg-white dark:bg-gray-800 p-4 rounded shadow">
-          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical (≤5)</h3>
+          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical Alerts</h3>
           <p className="text-2xl font-bold text-orange-600">
-            {lowStockItems.filter(item => item.stock > 0 && item.stock <= 5).length}
+            {lowStockItems.filter(item => item.stock > 0 && (item.stock <= (item.low_stock_limit / 2) || item.stock <= 2)).length}
           </p>
         </div>
         <div className="bg-white dark:bg-gray-800 p-4 rounded shadow">
@@ -84,7 +85,7 @@ export default function LowStock() {
               </tr>
             ) : (
               lowStockItems.map((item) => {
-                const status = getStockStatus(item.stock);
+                const status = getStockStatus(item);
                 return (
                   <tr
                     key={item.id}

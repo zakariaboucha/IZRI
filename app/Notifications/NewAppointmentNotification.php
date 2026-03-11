@@ -6,42 +6,71 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 
-class NewAppointmentNotification extends Notification
+class NewAppointmentNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
     public $appointment;
     public $user;
 
-    public function __construct($appointment, $user)
+    public function __construct($appointment, $user = null)
     {
         $this->appointment = $appointment;
-        $this->user = $user;
+        $this->user = $user ?? $appointment->user;
     }
 
     public function via($notifiable)
     {
-        return ['database', 'broadcast'];
+        $channels = ['database'];
+
+        if ($notifiable->notificationSettings?->appointments_email) {
+            $channels[] = 'mail';
+        }
+
+        return $channels;
+    }
+
+    public function toMail($notifiable)
+    {
+        $date = \Carbon\Carbon::parse($this->appointment->date)->format('M d, Y');
+        $time = $this->appointment->time;
+        $url = url('/appointments');
+
+        return (new MailMessage)
+            ->subject("Appointment Scheduled")
+            ->greeting("Hello, {$notifiable->name}!")
+            ->line("Your appointment has been scheduled for **{$date}** at **{$time}**.")
+            ->line("The status is currently: **{$this->appointment->status}**.")
+            ->action('View Appointment Details', $url)
+            ->line('Thank you for choosing Optique!');
     }
 
     public function toDatabase($notifiable)
     {
+        $date = \Carbon\Carbon::parse($this->appointment->date)->format('M d, Y');
         return [
-            "title" => "New Appointment Created",
-            "message" => $this->user->name . " has created a new appointment for " . $this->appointment->date . " at " . $this->appointment->time,
-            "user_id" => $this->user->id,
+            "title" => "Appointment Scheduled",
+            "message" => "An appointment has been created for {$date} at {$this->appointment->time}.",
             "appointment_id" => $this->appointment->id,
-            "url" => "/admin/appointments"
+            "url" => "/appointments",
+            "type" => "appointment_new"
         ];
     }
 
     public function toBroadcast($notifiable)
     {
-        return new \Illuminate\Notifications\Messages\BroadcastMessage([
-            "title" => "New Appointment Created",
-            "message" => $this->user->name . " has created a new appointment for " . $this->appointment->date . " at " . $this->appointment->time,
-            "user_id" => $this->user->id,
+        return new BroadcastMessage([
+            "title" => "New Appointment",
+            "message" => "Appointment scheduled for " . $this->appointment->date,
             "appointment_id" => $this->appointment->id,
-            "url" => "/admin/appointments"
+            "url" => "/appointments"
         ]);
+    }
+
+    public function toArray($notifiable)
+    {
+        return $this->toDatabase($notifiable);
     }
 }

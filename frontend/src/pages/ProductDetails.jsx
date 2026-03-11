@@ -1,26 +1,25 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { productsAPI } from '../api/products';
 import { useDarkMode } from '../context/DarkModeContext';
 import { useCart } from '../context/CartContext';
-import { 
-  Heart, 
-  ShoppingCart, 
-  Star, 
-  Truck, 
-  Shield, 
+import { getImageUrl } from '../api/utils';
+import {
+  Heart,
+  ShoppingCart,
+  Star,
+  Truck,
+  Shield,
   RotateCcw,
   ChevronLeft,
   ChevronRight,
   Minus,
   Plus,
   Share2,
-  Facebook,
-  Twitter,
-  Instagram,
-  MessageCircle
+  Check,
+  ChevronDown
 } from 'lucide-react';
 
 const ProductDetails = () => {
@@ -28,60 +27,56 @@ const ProductDetails = () => {
   const { isDarkMode } = useDarkMode();
   const { addToCart } = useCart();
   const navigate = useNavigate();
+
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [isWishlisted, setIsWishlisted] = useState(false);
-  const [activeTab, setActiveTab] = useState('description');
   const [showZoom, setShowZoom] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
 
-  // Fetch product data from API
+  // Luxury UI states
+  const [selectedColor, setSelectedColor] = useState('Black');
+  const [selectedLens, setSelectedLens] = useState('Standard Anti-Reflective');
+  const [selectedSize, setSelectedSize] = useState('Medium (52-18-140)');
+  const [activeFaq, setActiveFaq] = useState(null);
+
+  const { scrollY } = useScroll();
+  const showStickyAddToCart = useTransform(scrollY, [0, 800], [0, 1]);
+  const stickyY = useTransform(showStickyAddToCart, [0, 1], [50, 0]);
   useEffect(() => {
     const fetchProduct = async () => {
       if (!id) return;
-      
       setLoading(true);
       try {
         const response = await productsAPI.getProduct(id);
-        
+
         if (response.success && response.product) {
-          // Transform API data to match frontend structure
           const transformedProduct = {
             id: response.product.id,
             name: response.product.name,
             price: parseFloat(response.product.price) || 0,
-            discountPrice: null, // Add if you have discount logic
-            images: response.product.image ? [response.product.image] : ['/api/placeholder/600/600'],
-            category: response.product.category?.name || 'Uncategorized',
-            rating: 4.5, // Add rating field if needed
-            reviews: 42,
-            stock: parseInt(response.product.stock) || 0,
-            gender: 'Unisex', // Add gender field if needed
-            frameType: null, // Add frame_type field if needed
-            color: 'Black', // Add color field if needed
-            brand: 'Optix',
-            sku: `OPT-${response.product.id}`,
-            description: response.product.description || 'High-quality optical product designed for comfort and style.',
-            features: [
-              'High-quality materials',
-              'Comfortable fit',
-              'Modern design',
-              'Durable construction'
+            discountPrice: response.product.discountPrice || null,
+            images: response.product.image ? [
+              getImageUrl(response.product.image),
+              '/api/placeholder/1000/1000',
+              '/api/placeholder/1000/1000',
+              '/api/placeholder/1000/1000'
+            ] : [
+              '/api/placeholder/1000/1000',
+              '/api/placeholder/1000/1000',
+              '/api/placeholder/1000/1000',
+              '/api/placeholder/1000/1000'
             ],
-            specifications: {
-              'Material': 'Premium',
-              'Weight': 'Lightweight',
-              'Warranty': '1 Year'
-            },
-            shipping: {
-              'Free Shipping': 'On orders over $50',
-              'Standard Delivery': '5-7 business days',
-              'Express Delivery': '2-3 business days'
-            }
+            category: response.product.category?.name || 'Optical Frames',
+            rating: response.product.rating || 4.9,
+            reviews: response.product.reviews_count || 128,
+            stock: parseInt(response.product.stock) || 0,
+            gender: response.product.gender || 'Unisex',
+            description: response.product.description || 'Experience ultimate clarity and premium design. These glasses combine advanced optical engineering with a lightweight frame, perfect for both everyday wear and professional settings.'
           };
-          
+
           setProduct(transformedProduct);
         } else {
           toast.error('Product not found');
@@ -97,6 +92,7 @@ const ProductDetails = () => {
     };
 
     fetchProduct();
+    window.scrollTo(0, 0);
   }, [id, navigate]);
 
   const handleImageMouseMove = (e) => {
@@ -111,540 +107,536 @@ const ProductDetails = () => {
       toast.error('Product is out of stock');
       return;
     }
-    
     try {
       await addToCart(product, quantity);
-      toast.success(`${product.name} added to cart!`);
+      toast.success(`${product.name} added to bag.`);
     } catch (error) {
-      console.error('Error adding to cart:', error);
       toast.error('Failed to add to cart');
     }
   };
 
   const handleToggleWishlist = () => {
     setIsWishlisted(!isWishlisted);
-    toast.success(isWishlisted ? 'Removed from wishlist' : 'Added to wishlist!');
-  };
-
-  const handleShare = (platform) => {
-    const url = window.location.href;
-    const text = `Check out this ${product.name}!`;
-    
-    let shareUrl = '';
-    switch (platform) {
-      case 'facebook':
-        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-        break;
-      case 'twitter':
-        shareUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
-        break;
-      case 'instagram':
-        // Instagram doesn't support direct sharing via URL
-        toast.info('Share this product on Instagram!');
-        return;
-      default:
-        navigator.clipboard.writeText(url);
-        toast.success('Link copied to clipboard!');
-        return;
-    }
-    
-    window.open(shareUrl, '_blank', 'width=600,height=400');
+    toast.success(isWishlisted ? 'Removed from favorites' : 'Saved to favorites');
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen bg-[#FBFBFD] dark:bg-[#000000] flex flex-col items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-black dark:border-white mb-4"></div>
+        <p className="text-sm font-medium text-gray-500 uppercase tracking-widest">Loading Experience</p>
       </div>
     );
   }
 
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-4">Product not found</h2>
-          <button
-            onClick={() => navigate('/products')}
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Back to Products
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!product) return null;
 
   const hasDiscount = product.discountPrice && product.discountPrice < product.price;
-  const discountPercentage = hasDiscount 
-    ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
-    : 0;
+
+  const colors = [
+    { name: 'Black', hex: '#111111' },
+    { name: 'Tortoise', hex: '#5D4037' },
+    { name: 'Crystal Clear', hex: '#F5F5F5' },
+    { name: 'Gold', hex: '#FFC107' }
+  ];
+
+  const lensTypes = ['Standard Anti-Reflective', 'Blue Light Blocking (+$40)', 'Transitions Light Intelligent (+$120)'];
+  const sizes = ['Small (50-18-135)', 'Medium (52-18-140)', 'Large (54-18-145)'];
+
+  const faqs = [
+    { q: "What lenses are included?", a: "Our frames come with premium single-vision polycarbonate lenses featuring standard anti-reflective, scratch-resistant, and 100% UV protection coatings for free." },
+    { q: "Can I return the glasses?", a: "Yes, we offer a 30-day, no-questions-asked return policy. If you aren't completely in love with your glasses, send them back for a full refund." },
+    { q: "How long does shipping take?", a: "Standard shipping takes 5-7 business days after your prescription is verified. Expedited options are available at checkout." }
+  ];
+
+  const specs = [
+    { label: 'Frame Material', value: 'Aerospace-grade Titanium & Italian Acetate' },
+    { label: 'Lens Material', value: 'High-index Polycarbonate' },
+    { label: 'Weight', value: '14 grams (Ultra-lightweight)' },
+    { label: 'Frame Width', value: '138 mm' },
+    { label: 'Bridge Width', value: '18 mm' },
+    { label: 'Temple Length', value: '140 mm' },
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Breadcrumb */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center space-x-2 text-sm">
-            <button
-              onClick={() => navigate('/products')}
-              className="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-            >
-              Products
-            </button>
-            <span className="text-gray-400 dark:text-gray-500">/</span>
-            <span className="text-gray-800 dark:text-gray-200 font-medium">{product.name}</span>
-          </nav>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#FBFBFD] dark:bg-[#000000] text-gray-900 dark:text-white font-sans selection:bg-blue-500/30">
 
-      {/* Product Main Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Product Images */}
-          <div className="space-y-4">
-            {/* Main Image */}
-            <div 
-              className="relative aspect-square bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden cursor-zoom-in"
+      {/* 1️⃣ PRODUCT HERO SECTION (Split Layout) */}
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20">
+
+        {/* Breadcrumb */}
+        <nav className="flex items-center space-x-2 text-xs font-semibold tracking-wider uppercase text-gray-500 mb-8">
+          <button onClick={() => navigate('/products')} className="hover:text-black dark:hover:text-white transition-colors">Optical</button>
+          <span>/</span>
+          <button onClick={() => navigate('/products')} className="hover:text-black dark:hover:text-white transition-colors">{product.category}</button>
+          <span>/</span>
+          <span className="text-black dark:text-white">{product.name}</span>
+        </nav>
+
+        <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
+
+          {/* Left: Gallery */}
+          <div className="w-full lg:w-3/5 lg:sticky lg:top-24 self-start">
+            <div
+              className="relative w-full aspect-[4/3] bg-gray-100 dark:bg-[#111111] rounded-[2rem] overflow-hidden cursor-crosshair mb-6 group"
               onMouseEnter={() => setShowZoom(true)}
               onMouseLeave={() => setShowZoom(false)}
               onMouseMove={handleImageMouseMove}
             >
-              <img
-                src={product.images[selectedImage]}
-                alt={product.name}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.target.src = '/api/placeholder/600/600';
-                }}
-              />
-              
+              <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent dark:from-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 pointer-events-none" />
+
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={selectedImage}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 1.05 }}
+                  transition={{ duration: 0.4 }}
+                  src={product.images[selectedImage]}
+                  alt={product.name}
+                  className="w-full h-full object-contain filter drop-shadow-[0_40px_40px_rgba(0,0,0,0.15)] dark:drop-shadow-[0_40px_40px_rgba(0,0,0,0.5)] z-0"
+                />
+              </AnimatePresence>
+
               {/* Zoom Overlay */}
               {showZoom && (
-                <div className="absolute inset-0 pointer-events-none">
-                  <div 
-                    className="absolute inset-0 bg-cover bg-no-repeat opacity-100"
-                    style={{
-                      backgroundImage: `url(${product.images[selectedImage]})`,
-                      backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
-                      backgroundSize: '200%'
-                    }}
-                  />
-                </div>
+                <div
+                  className="absolute inset-0 z-20 pointer-events-none rounded-[2rem] transition-opacity duration-300"
+                  style={{
+                    backgroundImage: `url(${product.images[selectedImage]})`,
+                    backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                    backgroundSize: '250%',
+                    backgroundColor: isDarkMode ? '#111' : '#f3f4f6'
+                  }}
+                />
               )}
 
-              {/* Navigation Arrows */}
-              <button
-                onClick={() => setSelectedImage(Math.max(0, selectedImage - 1))}
-                disabled={selectedImage === 0}
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white dark:bg-gray-800 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button
-                onClick={() => setSelectedImage(Math.min(product.images.length - 1, selectedImage + 1))}
-                disabled={selectedImage === product.images.length - 1}
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white dark:bg-gray-800 rounded-full shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ChevronRight size={20} />
-              </button>
-
-              {/* Sale Badge */}
-              {hasDiscount && (
-                <div className="absolute top-4 left-4 bg-red-500 text-white px-3 py-1 rounded-md text-sm font-semibold">
-                  -{discountPercentage}%
-                </div>
-              )}
+              {/* 360 Badge Mock */}
+              <div className="absolute bottom-6 left-6 z-30 bg-white/80 dark:bg-black/80 backdrop-blur-md px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest text-gray-800 dark:text-gray-200 shadow-sm flex items-center gap-2">
+                <RotateCcw size={14} /> 360° View
+              </div>
             </div>
 
-            {/* Thumbnail Images */}
-            <div className="grid grid-cols-4 gap-2">
-              {product.images.map((image, index) => (
+            {/* Thumbnail Gallery */}
+            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+              {product.images.map((img, idx) => (
                 <button
-                  key={index}
-                  onClick={() => setSelectedImage(index)}
-                  className={`
-                    aspect-square bg-gray-100 rounded-lg overflow-hidden border-2 transition-all
-                    ${selectedImage === index
-                      ? 'border-blue-500 scale-105'
-                      : 'border-transparent hover:border-gray-300'
-                    }
-                  `}
+                  key={idx}
+                  onClick={() => setSelectedImage(idx)}
+                  className={`relative w-24 h-24 rounded-2xl overflow-hidden flex-shrink-0 transition-all duration-300 ${selectedImage === idx
+                    ? 'ring-2 ring-black dark:ring-white scale-105 shadow-md'
+                    : 'opacity-60 hover:opacity-100 hover:scale-105'
+                    }`}
                 >
-                  <img
-                    src={image}
-                    alt={`${product.name} ${index + 1}`}
-                    className="w-full h-full object-cover"
-                  />
+                  <div className="absolute inset-0 bg-black/5 dark:bg-white/5" />
+                  <img src={img} alt="" className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Product Info */}
-          <div className="space-y-6">
-            {/* Header */}
-            <div>
+          {/* Right: Product Info & Actions */}
+          <div className="w-full lg:w-2/5 flex flex-col pt-4">
+
+            <div className="mb-2 text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+              New Arrival
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
+              {product.name}
+            </h1>
+
+            <p className="text-xl text-gray-500 dark:text-gray-400 mb-6 font-medium">
+              {product.description}
+            </p>
+
+            <div className="flex items-center gap-2 mb-8">
+              <div className="flex items-center gap-1 bg-black/5 dark:bg-white/10 px-3 py-1.5 rounded-full">
+                <Star size={16} className="text-yellow-500 fill-current" />
+                <span className="font-semibold text-sm">{product.rating}</span>
               </div>
-              <span className="text-lg text-gray-600 dark:text-gray-400 ml-2">
-                {product.rating} ({product.reviews} reviews)
+              <span className="text-sm font-medium text-gray-500 dark:text-gray-400 underline decoration-gray-300 underline-offset-4 cursor-pointer">
+                {product.reviews} Reviews
               </span>
             </div>
 
-            {/* Price */}
-            <div className="flex items-center gap-3 mb-6">
-              {hasDiscount ? (
-                <>
-                  <span className="text-4xl font-bold text-blue-600 dark:text-blue-400">
-                    ${(parseFloat(product.discountPrice) || 0).toFixed(2)}
-                  </span>
-                  <span className="text-2xl text-gray-400 dark:text-gray-500 line-through">
-                    ${(parseFloat(product.price) || 0).toFixed(2)}
-                  </span>
-                  <span className="bg-red-500 text-white px-2 py-1 rounded-md text-sm font-semibold">
-                    -{discountPercentage}%
-                  </span>
-                </>
-              ) : (
-                <span className="text-4xl font-bold text-gray-800 dark:text-gray-200">
+            <div className="text-4xl font-bold tracking-tight mb-10">
+              ${(parseFloat(hasDiscount ? product.discountPrice : product.price) || 0).toFixed(2)}
+              {hasDiscount && (
+                <span className="ml-4 text-2xl text-gray-400 line-through font-medium">
                   ${(parseFloat(product.price) || 0).toFixed(2)}
                 </span>
               )}
             </div>
 
-            {/* Stock Status */}
-            <div className="flex items-center gap-2 mb-6">
-              {product.stock === 0 ? (
-                <span className="text-red-500 dark:text-red-400 font-medium">Out of Stock</span>
-              ) : product.stock <= 5 ? (
-                <span className="text-orange-500 dark:text-orange-400 font-medium">Only {product.stock} left</span>
-              ) : (
-                <span className="text-green-500 dark:text-green-400 font-medium">In Stock</span>
-              )}
-              <span className="text-gray-500 dark:text-gray-400">
-                | {product.stock} available
-              </span>
-            </div>
+            <hr className="border-gray-200 dark:border-gray-800 mb-8" />
 
-            {/* Category */}
-            <div className="mb-6">
-              <span className="text-sm text-gray-600 dark:text-gray-400">Category:</span>
-              <span className="ml-2 px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-sm font-medium text-gray-800 dark:text-gray-200">
-                {product.category}
-              </span>
-            </div>
-
-            {/* Quick Info */}
-            <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-              <div className="flex items-center gap-2">
-                <Truck size={18} className="text-green-500" />
-                <span className="text-sm text-gray-700 dark:text-gray-300">Free Shipping</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Shield size={18} className="text-blue-500" />
-                <span className="text-sm text-gray-700 dark:text-gray-300">2-Year Warranty</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <RotateCcw size={18} className="text-purple-500" />
-                <span className="text-sm text-gray-700 dark:text-gray-300">30-Day Returns</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <MessageCircle size={18} className="text-orange-500" />
-                <span className="text-sm text-gray-700 dark:text-gray-300">24/7 Support</span>
-              </div>
-            </div>
-
-            {/* Quantity and Actions */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Quantity:</span>
-                <div className="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg">
-                  <button
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={quantity <= 1}
-                  >
-                    <Minus size={16} />
-                  </button>
-                  <input
-                    type="number"
-                    min="1"
-                    max={product.stock}
-                    value={quantity}
-                    onChange={(e) => setQuantity(Math.min(product.stock, Math.max(1, parseInt(e.target.value) || 1)))}
-                    className="w-16 text-center border-0 focus:ring-0 focus:outline-none"
-                  />
-                  <button
-                    onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
-                    className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={quantity >= product.stock}
-                  >
-                    <Plus size={16} />
-                  </button>
+            {/* Selectors */}
+            <div className="space-y-8 mb-10">
+              {/* Color */}
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-bold text-lg">Frame Color</h3>
+                  <span className="text-sm font-medium text-gray-500">{selectedColor}</span>
+                </div>
+                <div className="flex gap-4">
+                  {colors.map((color) => (
+                    <button
+                      key={color.name}
+                      onClick={() => setSelectedColor(color.name)}
+                      className={`relative w-12 h-12 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${selectedColor === color.name ? 'ring-2 ring-offset-2 ring-black dark:ring-white dark:ring-offset-black' : 'ring-1 ring-gray-200 dark:ring-gray-700'
+                        }`}
+                    >
+                      <span className="w-10 h-10 rounded-full shadow-inner" style={{ backgroundColor: color.hex }} />
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setIsWishlisted(!isWishlisted)}
-                  className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
-                    isWishlisted
-                      ? 'bg-red-500 hover:bg-red-600 text-white'
-                      : 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300'
-                  }`}
-                >
-                  <Heart size={20} />
-                  {isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
-                </button>
+              {/* Lens Type */}
+              <div>
+                <h3 className="font-bold text-lg mb-4">Lens Type</h3>
+                <div className="space-y-3">
+                  {lensTypes.map((lens) => (
+                    <button
+                      key={lens}
+                      onClick={() => setSelectedLens(lens)}
+                      className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-300 flex justify-between items-center ${selectedLens === lens
+                        ? 'border-black dark:border-white bg-black/5 dark:bg-white/10'
+                        : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
+                        }`}
+                    >
+                      <span className="font-medium">{lens}</span>
+                      {selectedLens === lens && <Check size={20} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Size */}
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-bold text-lg">Frame Size</h3>
+                  <button className="text-sm font-medium text-blue-600 dark:text-blue-400 underline underline-offset-4">Size Guide</button>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {sizes.map((size) => (
+                    <button
+                      key={size}
+                      onClick={() => setSelectedSize(size)}
+                      className={`py-3 text-sm font-semibold rounded-xl border-2 transition-all text-center ${selectedSize === size
+                        ? 'border-black dark:border-white bg-black text-white dark:bg-white dark:text-black'
+                        : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
+                        }`}
+                    >
+                      {size.split(' ')[0]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-900 rounded-2xl px-2 w-32 h-16">
+                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center text-xl hover:bg-black/5 rounded-xl transition-colors">−</button>
+                  <span className="font-semibold text-lg">{quantity}</span>
+                  <button onClick={() => setQuantity(Math.min(product.stock, quantity + 1))} className="w-10 h-10 flex items-center justify-center text-xl hover:bg-black/5 rounded-xl transition-colors">+</button>
+                </div>
                 <button
                   onClick={handleAddToCart}
                   disabled={product.stock === 0}
-                  className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
-                    product.stock === 0
-                      ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white'
-                  }`}
+                  className={`flex-1 h-16 flex items-center justify-center gap-2 rounded-2xl font-bold text-lg transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 ${product.stock === 0
+                    ? 'bg-gray-200 text-gray-500 cursor-not-allowed dark:bg-gray-800'
+                    : 'bg-black text-white dark:bg-white dark:text-black'
+                    }`}
                 >
                   <ShoppingCart size={20} />
-                  {product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
-                </button>
-              </div>
-            </div>
-
-            {/* Share */}
-            <div className="flex items-center gap-4">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Share:</span>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleShare('facebook')}
-                  className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  <Facebook size={18} />
+                  {product.stock === 0 ? 'Out of Stock' : 'Add to Bag'}
                 </button>
                 <button
-                  onClick={() => handleShare('twitter')}
-                  className="p-2 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors"
-                >
-                  <Twitter size={18} />
-                </button>
-                <button
-                  onClick={() => handleShare('instagram')}
-                  className="p-2 bg-gradient-to-br from-purple-600 to-pink-500 text-white rounded-lg hover:opacity-90 transition-opacity"
-                >
-                  <Instagram size={18} />
-                </button>
-                <button
-                  onClick={() => handleShare('copy')}
-                  className="p-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-                >
-                  <Share2 size={18} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      {/* Description Tabs */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-white rounded-lg shadow-sm">
-          {/* Tab Headers */}
-          <div className="border-b">
-            <div className="flex space-x-8 px-6">
-              {['description', 'features', 'specifications', 'shipping'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`
-                    py-4 px-2 border-b-2 font-medium text-sm capitalize transition-colors
-                    ${activeTab === tab
-                      ? 'border-blue-600 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700'
-                    }
-                  `}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Tab Content */}
-          <div className="p-6">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-              >
-                {activeTab === 'description' && (
-                  <div className="prose max-w-none">
-                    <p className="text-gray-700 leading-relaxed">
-                      {product.description}
-                    </p>
-                  </div>
-                )}
-
-                {activeTab === 'features' && (
-                  <div className="space-y-3">
-                    {product.features.map((feature, index) => (
-                      <div key={index} className="flex items-start gap-3">
-                        <div className="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                          <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                        <span className="text-gray-700">{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activeTab === 'specifications' && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {Object.entries(product.specifications).map(([key, value]) => (
-                      <div key={key} className="flex justify-between py-2 border-b">
-                        <span className="text-gray-600 font-medium">{key}:</span>
-                        <span className="text-gray-800">{value}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {activeTab === 'shipping' && (
-                  <div className="space-y-3">
-                    {Object.entries(product.shipping).map(([key, value]) => (
-                      <div key={key} className="flex justify-between py-2 border-b">
-                        <span className="text-gray-600 font-medium">{key}:</span>
-                        <span className="text-gray-800">{value}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
-
-      {/* Reviews Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-white rounded-lg shadow-sm p-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">Customer Reviews</h2>
-          
-          {/* Review Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-            <div className="text-center">
-              <div className="text-4xl font-bold text-gray-800 mb-2">{product.rating}</div>
-              <div className="flex justify-center mb-2">
-                {[...Array(5)].map((_, index) => (
-                  <Star
-                    key={index}
-                    size={20}
-                    className={`${
-                      index < Math.floor(product.rating)
-                        ? 'text-yellow-400 fill-current'
-                        : 'text-gray-300'
+                  onClick={handleToggleWishlist}
+                  className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all bg-gray-100 dark:bg-gray-900 border border-transparent ${isWishlisted ? 'text-red-500 bg-red-50 dark:bg-red-900/20 border-red-500/20' : 'hover:border-gray-300 dark:hover:border-gray-700'
                     }`}
-                  />
-                ))}
+                >
+                  <Heart size={24} fill={isWishlisted ? 'currentColor' : 'none'} />
+                </button>
               </div>
-              <div className="text-gray-600">Based on {product.reviews} reviews</div>
+              <button className="w-full h-16 rounded-2xl font-bold text-lg border-2 border-transparent bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-lg">
+                Buy Now
+              </button>
             </div>
-            
-            <div className="md:col-span-2">
-              {[5, 4, 3, 2, 1].map((rating) => (
-                <div key={rating} className="flex items-center gap-3 mb-2">
-                  <span className="text-sm text-gray-600 w-8">{rating}★</span>
-                  <div className="flex-1 bg-gray-200 rounded-full h-2">
-                    <div 
-                      className="bg-yellow-400 h-2 rounded-full"
-                      style={{ width: `${rating === 5 ? 70 : rating === 4 ? 20 : rating === 3 ? 7 : rating === 2 ? 2 : 1}%` }}
-                    ></div>
-                  </div>
-                  <span className="text-sm text-gray-600 w-8 text-right">
-                    {rating === 5 ? 70 : rating === 4 ? 20 : rating === 3 ? 7 : rating === 2 ? 2 : 1}%
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Sample Reviews */}
-          <div className="space-y-6">
+            <div className="mt-8 flex flex-col gap-3 p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
+              <div className="flex items-center gap-3 text-sm font-medium">
+                <Truck size={20} className="text-gray-400" />
+                <span>Free shipping on orders over $50. Arrives in 5-7 days.</span>
+              </div>
+              <div className="flex items-center gap-3 text-sm font-medium">
+                <Shield size={20} className="text-gray-400" />
+                <span>Includes 2-year Optique Care+ warranty.</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* 2️⃣ PRODUCT HIGHLIGHTS */}
+      <section className="py-20 bg-white dark:bg-[#0A0A0A]">
+        <div className="max-w-7xl mx-auto px-6 sm:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
             {[
-              {
-                name: 'Sarah Johnson',
-                rating: 5,
-                date: '2 weeks ago',
-                verified: true,
-                comment: 'Absolutely love these glasses! The quality is exceptional and they look amazing. Highly recommend!'
-              },
-              {
-                name: 'Michael Chen',
-                rating: 4,
-                date: '1 month ago',
-                verified: true,
-                comment: 'Great product overall. The frames are lightweight and comfortable. Only minor issue was the delivery time.'
-              }
-            ].map((review, index) => (
-              <div key={index} className="border-b pb-6 last:border-b-0">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-gray-800">{review.name}</span>
-                      {review.verified && (
-                        <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded">Verified Purchase</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="flex">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            size={14}
-                            className={i < review.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}
-                          />
-                        ))}
-                      </div>
-                      <span className="text-sm text-gray-500">{review.date}</span>
-                    </div>
-                  </div>
+              { title: 'Lightweight', desc: 'Imperceptible on your face' },
+              { title: 'Anti-Reflective', desc: 'Zero glare, full clarity' },
+              { title: '100% UV', desc: 'Maximum eye protection' },
+              { title: 'Premium Build', desc: 'Crafted to last a lifetime' }
+            ].map((f, i) => (
+              <div key={i} className="flex flex-col items-center">
+                <div className="w-14 h-14 rounded-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center mb-4 shadow-inner">
+                  <Check size={24} className="text-black dark:text-white" />
                 </div>
-                <p className="text-gray-700">{review.comment}</p>
+                <h3 className="font-bold text-lg mb-1">{f.title}</h3>
+                <p className="text-gray-500 dark:text-gray-400 text-sm font-medium">{f.desc}</p>
               </div>
             ))}
           </div>
+        </div>
+      </section>
 
-          <button className="mt-6 w-full py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-            Load More Reviews
+      {/* 3️⃣ IMMERSIVE PRODUCT SECTION */}
+      <section className="relative w-full h-[700px] overflow-hidden">
+        <img
+          src="/api/placeholder/1920/1080"
+          alt="Lifestyle Experience"
+          className="absolute inset-0 w-full h-full object-cover attachment-fixed"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        <div className="absolute inset-0 flex items-end justify-center pb-24 px-6 text-center">
+          <h2 className="text-5xl md:text-7xl font-extrabold text-white tracking-tight drop-shadow-2xl max-w-4xl">
+            Designed for clarity.<br />Engineered for comfort.
+          </h2>
+        </div>
+      </section>
+
+      {/* 4️⃣ TECHNICAL SPECIFICATIONS & 8️⃣ FAQ */}
+      <section className="py-24 max-w-7xl mx-auto px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
+
+          {/* Tech Specs */}
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight mb-10">Technical Specifications</h2>
+            <div className="divide-y divide-gray-200 dark:divide-gray-800 border-t border-b border-gray-200 dark:border-gray-800">
+              {specs.map((spec, i) => (
+                <div key={i} className="py-5 flex justify-between items-center">
+                  <span className="text-lg text-gray-500 dark:text-gray-400 font-medium">{spec.label}</span>
+                  <span className="text-lg font-bold text-right pl-4">{spec.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* FAQs */}
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight mb-10">Frequently Asked Questions</h2>
+            <div className="space-y-4">
+              {faqs.map((faq, i) => (
+                <div key={i} className="bg-gray-50 dark:bg-[#111] rounded-2xl overflow-hidden">
+                  <button
+                    onClick={() => setActiveFaq(activeFaq === i ? null : i)}
+                    className="w-full text-left px-6 py-5 flex justify-between items-center font-bold text-lg"
+                  >
+                    {faq.q}
+                    <ChevronDown size={20} className={`transition-transform duration-300 ${activeFaq === i ? 'rotate-180' : ''}`} />
+                  </button>
+                  <AnimatePresence>
+                    {activeFaq === i && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="px-6 pb-5 text-gray-500 dark:text-gray-400 leading-relaxed font-medium"
+                      >
+                        {faq.a}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 7️⃣ PRODUCT EXPERIENCE SECTION */}
+      <section className="py-24 bg-white dark:bg-[#0A0A0A] overflow-hidden">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
+            <div className="lg:w-1/2">
+              <h2 className="text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4">Precision Vision Technology</h2>
+              <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6 leading-tight">See the unseen.</h3>
+              <p className="text-xl text-gray-500 dark:text-gray-400 font-medium leading-relaxed mb-8">
+                Our advanced high-index lenses are crafted at a molecular level to reduce distortion to zero. Coupled with our industry-leading anti-reflective coating, you get unparalleled light transmission for true-to-life color and edge-to-edge sharpness.
+              </p>
+              <button className="font-bold text-lg px-8 py-4 bg-gray-100 dark:bg-gray-900 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                Explore Lens Tech
+              </button>
+            </div>
+            <div className="lg:w-1/2 relative">
+              <div className="absolute inset-0 bg-blue-500/20 blur-[100px] rounded-full" />
+              <img src="/api/placeholder/800/800" alt="Lens Tech" className="relative z-10 w-full h-auto drop-shadow-2xl" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5️⃣ CUSTOMER REVIEWS */}
+      <section className="py-24 max-w-7xl mx-auto px-6 lg:px-8 border-t border-gray-200 dark:border-gray-800">
+        <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+          <div>
+            <h2 className="text-4xl font-extrabold tracking-tight mb-3">Customer Reviews</h2>
+            <div className="flex items-center gap-3">
+              <div className="flex text-yellow-500">
+                <Star size={24} className="fill-current" /><Star size={24} className="fill-current" /><Star size={24} className="fill-current" /><Star size={24} className="fill-current" /><Star size={24} className="fill-current" />
+              </div>
+              <span className="text-2xl font-bold">{product.rating}</span>
+              <span className="text-gray-500 dark:text-gray-400 font-medium ml-2">Based on {product.reviews} reviews</span>
+            </div>
+          </div>
+          <button className="px-6 py-3 border-2 border-black dark:border-white rounded-full font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors">
+            Write a Review
           </button>
         </div>
-      </div>
 
-      {/* Related Products */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h2 className="text-2xl font-bold text-gray-800 mb-6">Related Products</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow p-4">
-              <div className="aspect-square bg-gray-100 rounded-lg mb-4"></div>
-              <h3 className="font-medium text-gray-800 mb-2">Related Product {item}</h3>
-              <div className="text-lg font-bold text-blue-600 mb-2">$299.99</div>
-              <div className="flex items-center gap-1 mb-3">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={14} className="text-yellow-400 fill-current" />
-                ))}
-                <span className="text-sm text-gray-600 ml-1">(4.5)</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {[
+            { n: "Alexander P.", d: "Oct 12, 2025", t: "Incredible clarity and build quality.", r: 5 },
+            { n: "Sophia M.", d: "Sep 28, 2025", t: "Lightest frames I've ever worn. Highly recommend.", r: 5 },
+            { n: "James T.", d: "Aug 15, 2025", t: "Look great, feel premium, but took a bit long to ship.", r: 4 }
+          ].map((rev, i) => (
+            <div key={i} className="bg-gray-50 dark:bg-[#111] p-8 rounded-3xl">
+              <div className="flex gap-1 text-yellow-500 mb-4">
+                {[...Array(5)].map((_, idx) => <Star key={idx} size={16} className={idx < rev.r ? "fill-current" : "text-gray-300 dark:text-gray-700"} />)}
               </div>
-              <button className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                View Details
-              </button>
+              <p className="text-lg font-bold mb-6">"{rev.t}"</p>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-500">
+                  {rev.n[0]}
+                </div>
+                <div>
+                  <div className="font-bold flex items-center gap-2">{rev.n} <Check size={14} className="text-green-500" /></div>
+                  <div className="text-sm text-gray-500">{rev.d}</div>
+                </div>
+              </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
+
+      {/* 6️⃣ RELATED PRODUCTS */}
+      <section className="py-24 bg-white dark:bg-[#0A0A0A]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <h2 className="text-3xl font-bold tracking-tight mb-10">You might also like</h2>
+          <div className="flex overflow-x-auto gap-6 pb-8 snap-x snap-mandatory scrollbar-hide w-full" style={{ scrollbarWidth: 'none' }}>
+            {[1, 2, 3, 4].map((item) => (
+              <div key={item} className="min-w-[280px] md:min-w-[320px] snap-start flex-none">
+                <div className="bg-gray-50 dark:bg-[#111] rounded-[2rem] p-6 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl transition-all aspect-[4/5] flex flex-col group cursor-pointer">
+                  <div className="flex-1 bg-white dark:bg-black/20 rounded-xl mb-6 flex items-center justify-center mix-blend-multiply dark:mix-blend-normal">
+                    <img src="/api/placeholder/300/300" alt="Related" className="w-3/4 object-contain group-hover:scale-110 group-hover:-translate-y-2 transition-all duration-500 drop-shadow-xl" />
+                  </div>
+                  <h4 className="font-bold text-lg">Optique Signature {item}</h4>
+                  <p className="text-gray-500 mb-4">Italian Acetate</p>
+                  <div className="mt-auto flex justify-between items-center">
+                    <span className="font-bold text-xl">$219.00</span>
+                    <button className="px-4 py-2 bg-black text-white dark:bg-white dark:text-black rounded-lg text-sm font-semibold hover:scale-105 active:scale-95 transition-transform">
+                      View
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 🔟 MINIMAL FOOTER */}
+      <footer className="bg-[#FBFBFD] dark:bg-[#000000] border-t border-gray-200 dark:border-gray-900 pt-16 pb-8">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-16">
+            <div className="col-span-2 lg:col-span-2">
+              <h2 className="text-2xl font-bold tracking-tight mb-4 text-black dark:text-white">Optique.</h2>
+              <p className="text-gray-500 max-w-sm mb-6 font-medium">
+                Premium vision products designed for the modern lifestyle.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-4 uppercase text-xs tracking-widest text-gray-900 dark:text-gray-100">Shop</h4>
+              <ul className="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-medium">
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Eyeglasses</a></li>
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Sunglasses</a></li>
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Lenses</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-4 uppercase text-xs tracking-widest text-gray-900 dark:text-gray-100">Services</h4>
+              <ul className="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-medium">
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Eye Tests</a></li>
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Appointments</a></li>
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Repairs</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-4 uppercase text-xs tracking-widest text-gray-900 dark:text-gray-100">Support</h4>
+              <ul className="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-medium">
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Contact Us</a></li>
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">FAQ</a></li>
+                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Returns</a></li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-gray-200 dark:border-gray-900 pt-8 flex flex-col md:flex-row items-center justify-between text-xs font-semibold text-gray-400">
+            <p>© {new Date().getFullYear()} Optique Inc. All rights reserved.</p>
+            <div className="flex gap-6 mt-4 md:mt-0">
+              <a href="#" className="hover:text-black dark:hover:text-white transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-black dark:hover:text-white transition-colors">Terms of Service</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* 9️⃣ STICKY ADD TO CART BAR */}
+      <motion.div
+        style={{
+          opacity: showStickyAddToCart,
+          y: stickyY
+        }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 dark:bg-black/90 backdrop-blur-xl border-t border-gray-200/50 dark:border-gray-800/50 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] pointer-events-auto pb-safe"
+      >
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 truncate">
+            <img src={product.images[0]} alt={product.name} className="w-12 h-12 rounded-lg bg-gray-100 dark:bg-gray-900 object-cover hidden sm:block" />
+            <div>
+              <div className="font-bold truncate text-lg leading-none mb-1">{product.name}</div>
+              <div className="text-sm font-semibold text-gray-500">{selectedColor} • {selectedSize.split(' ')[0]}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-6 flex-shrink-0">
+            <div className="text-2xl font-bold hidden sm:block">
+              ${(parseFloat(hasDiscount ? product.discountPrice : product.price) || 0).toFixed(2)}
+            </div>
+            <button
+              onClick={handleAddToCart}
+              disabled={product.stock === 0}
+              className="px-8 py-3.5 bg-black text-white dark:bg-white dark:text-black rounded-full font-bold hover:scale-105 active:scale-95 transition-transform shadow-lg"
+            >
+              {product.stock === 0 ? 'Out of Stock' : 'Add to Bag'}
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
     </div>
   );
 };

@@ -13,6 +13,9 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\CouponController;
+use App\Http\Controllers\NotificationSettingController;
+use App\Http\Controllers\OfferController;
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\User;
@@ -26,6 +29,8 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
 
 // Public routes (no auth required) - Products and Categories can be viewed by anyone
 Route::get('/products',[ProductController::class,'index']);
+Route::get('/products/featured',[ProductController::class,'featured']);
+Route::get('/products/bestsellers',[ProductController::class,'bestsellers']);
 Route::get('/products/{id}',[ProductController::class,'show']);
 Route::get('/categories',[CategoryController::class,'index']);
 Route::get('/categories/{id}',[CategoryController::class,'show']);
@@ -38,6 +43,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/user', [ProfileController::class, 'update']);
     Route::put('/user/password', [ProfileController::class, 'changePassword']);
     Route::post('/user/photo', [ProfileController::class, 'uploadPhoto']);
+    Route::get('/user/dashboard-stats', [ProfileController::class, 'getDashboardStats']);
+
+    // Notification preference settings
+    Route::get('/notification-settings', [NotificationSettingController::class, 'show']);
+    Route::put('/notification-settings', [NotificationSettingController::class, 'update']);
 
     // Cart routes
     Route::get('/cart', [App\Http\Controllers\CartController::class, 'index']);
@@ -71,12 +81,24 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/users', [UserController::class, 'adminIndex']);
         Route::patch('/users/{user}/role', [UserController::class, 'updateRole']);
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus']);
+
+        // Coupons management (admin only)
+        Route::get('/coupons', [CouponController::class, 'index']);
+        Route::post('/coupons', [CouponController::class, 'store']);
+        Route::get('/coupons/{coupon}', [CouponController::class, 'show']);
+        Route::put('/coupons/{coupon}', [CouponController::class, 'update']);
+        Route::delete('/coupons/{coupon}', [CouponController::class, 'destroy']);
     });
 
     // Order routes (authenticated users)
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
+
+    // Coupon routes (authenticated users)
+    Route::post('/coupons/validate', [CouponController::class, 'validateCoupon']);
+    Route::post('/coupons/apply', [CouponController::class, 'applyCoupon']);
+    Route::get('/coupons/user', [CouponController::class, 'userCoupons']);
 });
 
 
@@ -118,14 +140,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class,'markAll']);
 
     Route::delete('/notifications/{id}', [NotificationController::class,'destroy']);
-
+    Route::get('/user-appointments', [AppointmentController::class, 'getUserAppointments']);
+    Route::patch('/user-appointments/{id}/cancel', [AppointmentController::class, 'userCancelAppointment']);
+    Route::delete('/user-appointments/{id}', [AppointmentController::class, 'userDeleteAppointment']);
 });
+
+// Guest order route
+Route::post('/orders/guest', [OrderController::class, 'storeGuest']);
 
 // Products routes (admin only for management)
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/products', [ProductController::class, 'store']); // ✅ هذا اللي خاص
     Route::put('/products/{product}', [ProductController::class, 'update']);
     Route::delete('/products/{product}', [ProductController::class, 'destroy']);
+    Route::patch('/products/{product}/toggle-featured', [ProductController::class, 'toggleFeatured']);
 });
 
 // Categories routes (admin only)
@@ -168,8 +196,11 @@ Route::get('/create-sample-tests', [TestController::class,'createSampleTests']);
 
 
 // Appointment routes
-Route::get('/admin/appointments', [AppointmentController::class, 'index']);
+Route::get('/appointments/booked-slots', [AppointmentController::class, 'getBookedSlots']);
 Route::post('/appointments', [AppointmentController::class, 'store']);
+
+// Appointment routes (Admin specific routes, moved out of the main auth group)
+Route::get('/admin/appointments', [AppointmentController::class, 'index']);
 Route::patch('/admin/appointments/{id}/status', [AppointmentController::class, 'updateStatus']);
 Route::delete('/admin/appointments/{id}', [AppointmentController::class, 'destroy']);
 Route::get('/create-sample-appointments', [AppointmentController::class, 'createSampleAppointments']);
@@ -211,3 +242,17 @@ Route::get('/create-sample-appointments', [AppointmentController::class, 'create
 // });
 
 
+// ─────────────────────────────────────────────────────────────
+// Offers routes
+// ─────────────────────────────────────────────────────────────
+
+// Public: list currently active offers
+Route::get('/offers', [OfferController::class, 'index']);
+
+// Admin: full offer management
+Route::middleware(['auth:sanctum'])->prefix('admin')->group(function () {
+    Route::get('/offers',            [OfferController::class, 'adminIndex']);
+    Route::post('/offers',           [OfferController::class, 'store']);
+    Route::put('/offers/{offer}',    [OfferController::class, 'update']);
+    Route::delete('/offers/{offer}', [OfferController::class, 'destroy']);
+});
