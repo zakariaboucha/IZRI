@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal, ChevronDown, Check, ArrowRight, ArrowLeft, Send, Star } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronDown, Check, ArrowRight, ArrowLeft, Send, Star, X } from 'lucide-react';
 import ProductGrid from '../components/products/ProductGrid';
 import Pagination from '../components/products/Pagination';
 import QuickViewModal from '../components/products/QuickViewModal';
@@ -15,18 +15,15 @@ const Products = () => {
   const { isDarkMode } = useDarkMode();
   const { addToCart } = useCart();
   const [products, setProducts] = useState([]);
-  const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Filter states
   const [filters, setFilters] = useState({
     categories: [],
-    priceRange: [0, 1000],
     frameTypes: [],
     gender: [],
-    colors: [],
-    rating: 0
+    colors: []
   });
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -38,6 +35,7 @@ const Products = () => {
 
   // Filter Dropdown state
   const [activeFilterDropdown, setActiveFilterDropdown] = useState(null);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const filterDropdownRef = useRef(null);
 
   const productsPerPage = 12;
@@ -62,27 +60,42 @@ const Products = () => {
       setLoading(true);
       try {
         const params = { per_page: productsPerPage, page: currentPage };
+        
+        // Add filter parameters
         if (searchTerm) params.search = searchTerm;
+        if (filters.categories.length > 0) params.categories = filters.categories.join(',');
+        if (filters.frameTypes.length > 0) params.frame_types = filters.frameTypes.join(',');
+        if (filters.gender.length > 0) params.gender = filters.gender.join(',');
+        if (filters.colors.length > 0) params.colors = filters.colors.join(',');
 
         const response = await productsAPI.getProducts(params);
 
-        const transformedProducts = response.data.map(product => ({
-          id: product.id,
-          name: product.name,
-          price: parseFloat(product.price) || 0,
-          discountPrice: product.discountPrice || null,
-          image: getImageUrl(product.image) || '/api/placeholder/400/400',
-          category: product.category?.name || 'Uncategorized',
-          rating: product.rating || 4.8,
-          stock: parseInt(product.stock) || 0,
-          gender: product.gender || 'Unisex',
-          frameType: product.frame_type || 'Classic',
-          color: product.color || 'Black',
-          description: product.description || 'Premium optical product with advanced clarity.'
-        }));
+        const transformedProducts = response.data.map(product => {
+          const avg = product.reviews_avg_rating;
+          const numericRating =
+            avg !== null && avg !== undefined
+              ? Math.round(parseFloat(avg) * 10) / 10
+              : (parseFloat(product.rating) || 0);
+
+          return {
+            id: product.id,
+            name: product.name,
+            price: parseFloat(product.price) || 0,
+            discountPrice: product.discountPrice || null,
+            image: getImageUrl(product.image) || '/api/placeholder/400/400',
+            category: product.category?.name || 'Uncategorized',
+            // real average rating from reviews if available
+            rating: numericRating,
+            reviewsCount: product.reviews_count || 0,
+            stock: parseInt(product.stock) || 0,
+            gender: product.gender || 'Unisex',
+            frameType: product.frame_type || 'Classic',
+            color: product.color || 'Black',
+            description: product.description || 'Premium optical product with advanced clarity.'
+          };
+        });
 
         setProducts(transformedProducts);
-        setFilteredProducts(transformedProducts);
         setPaginationData({
           total: response.total,
           per_page: response.per_page,
@@ -97,42 +110,60 @@ const Products = () => {
       }
     };
     fetchProducts();
-  }, [searchTerm, currentPage]);
+  }, [searchTerm, currentPage, filters]);
 
-  useEffect(() => {
-    let filtered = products;
-
-    if (filters.categories.length > 0) {
-      filtered = filtered.filter(product => filters.categories.includes(product.category));
-    }
-    filtered = filtered.filter(product => product.price >= filters.priceRange[0] && product.price <= filters.priceRange[1]);
-
-    if (filters.frameTypes.length > 0) {
-      filtered = filtered.filter(product => product.frameType && filters.frameTypes.includes(product.frameType));
-    }
-    if (filters.gender.length > 0) {
-      filtered = filtered.filter(product => filters.gender.includes(product.gender));
-    }
-    if (filters.colors.length > 0) {
-      filtered = filtered.filter(product => filters.colors.includes(product.color));
-    }
-
-    setFilteredProducts(filtered);
-  }, [products, filters]);
+  // Remove client-side filtering since we're now filtering on the server
+  // useEffect(() => {
+  //   let filtered = products;
+  //   if (filters.categories.length > 0) {
+  //     filtered = filtered.filter(product => filters.categories.includes(product.category));
+  //   }
+  //   filtered = filtered.filter(product => product.price >= filters.priceRange[0] && product.price <= filters.priceRange[1]);
+  //   if (filters.frameTypes.length > 0) {
+  //     filtered = filtered.filter(product => product.frameType && filters.frameTypes.includes(product.frameType));
+  //   }
+  //   if (filters.gender.length > 0) {
+  //     filtered = filtered.filter(product => filters.gender.includes(product.gender));
+  //   }
+  //   if (filters.colors.length > 0) {
+  //     filtered = filtered.filter(product => filters.colors.includes(product.color));
+  //   }
+  //   setFilteredProducts(filtered);
+  // }, [products, filters]);
 
   // Click outside to close filter dropdown
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (filterDropdownRef.current && !filterDropdownRef.current.contains(event.target)) {
+      // Close dropdown if clicking outside any filter dropdown
+      const isClickInsideFilter = event.target.closest('.filter-dropdown');
+      if (!isClickInsideFilter) {
         setActiveFilterDropdown(null);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [filterDropdownRef]);
 
-  const currentProducts = filteredProducts;
-  const totalPages = paginationData?.last_page || Math.ceil(filteredProducts.length / productsPerPage);
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setActiveFilterDropdown(null);
+      }
+    };
+
+    const handleScroll = () => {
+      setActiveFilterDropdown(null);
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScroll);
+    
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  const currentProducts = products;
+  const totalPages = paginationData?.last_page || Math.ceil(products.length / productsPerPage);
 
   const handleQuickView = (product) => {
     setSelectedProduct(product);
@@ -174,6 +205,17 @@ const Products = () => {
     });
   };
 
+  const clearAllFilters = () => {
+    setFilters({
+      categories: [],
+      frameTypes: [],
+      gender: [],
+      colors: []
+    });
+    setSearchTerm('');
+    setActiveFilterDropdown(null);
+  };
+
   const handleSlide = (direction) => {
     if (sliderRef.current) {
       const scrollAmount = 350;
@@ -182,7 +224,8 @@ const Products = () => {
   };
 
   const filterOptions = {
-    categories: ['Eyeglasses', 'Sunglasses', 'Reading Glasses', 'Lenses'],
+    // categories loaded from API
+    categories,
     gender: ['Men', 'Women', 'Unisex'],
     frameTypes: ['Aviator', 'Round', 'Square', 'Cat Eye', 'Rimless'],
     colors: ['Black', 'Tortoise', 'Silver', 'Gold', 'Clear']
@@ -262,7 +305,7 @@ const Products = () => {
 
       {/* 2️⃣ SMART FILTER BAR (Sticky) */}
       <div className="sticky top-0 z-40 bg-white/70 dark:bg-black/70 backdrop-blur-2xl border-b border-gray-200/50 dark:border-gray-800/50 shadow-sm transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 relative" ref={filterDropdownRef}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 relative filter-dropdown" ref={filterDropdownRef}>
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
 
             {/* Search */}
@@ -279,15 +322,34 @@ const Products = () => {
               />
             </div>
 
-            {/* Filters */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
+            {/* Mobile Filters Toggle */}
+            <div className="flex w-full md:hidden items-center justify-between">
+              <div className="flex items-center text-sm font-semibold text-gray-500 dark:text-gray-400">
+                <SlidersHorizontal size={16} className="mr-2" />
+                Filters
+              </div>
+              <button
+                onClick={() => setIsMobileFiltersOpen(true)}
+                className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-full bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              >
+                <span>Open filters</span>
+                {Object.values(filters).some(filter => filter.length > 0) && (
+                  <span className="ml-2 bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-200 px-2 rounded-full text-xs">
+                    {Object.values(filters).reduce((acc, curr) => acc + curr.length, 0)}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Desktop Filters */}
+            <div className="hidden md:flex flex-wrap items-center gap-2 sm:gap-4 w-full md:w-auto pb-2 md:pb-0">
               <div className="flex items-center text-sm font-semibold text-gray-500 dark:text-gray-400 mr-2">
                 <SlidersHorizontal size={16} className="mr-2" />
                 Filters
               </div>
 
               {Object.entries(filterOptions).map(([filterKey, options]) => (
-                <div key={filterKey} className="relative inline-block text-left">
+                <div key={filterKey} className="relative inline-block text-left filter-dropdown">
                   <button
                     onClick={() => setActiveFilterDropdown(activeFilterDropdown === filterKey ? null : filterKey)}
                     className={`inline-flex items-center justify-between px-4 py-2 text-sm font-medium rounded-full transition-colors ${filters[filterKey].length > 0
@@ -312,20 +374,26 @@ const Products = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className="origin-top-left absolute left-0 mt-2 w-56 rounded-2xl shadow-xl bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl ring-1 ring-black ring-opacity-5 dark:ring-white/10 focus:outline-none z-50 p-2"
+                        className="origin-top-left absolute right-0 lg:left-0 mt-2 w-56 rounded-2xl shadow-xl bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl ring-1 ring-black ring-opacity-5 dark:ring-white/10 focus:outline-none z-[9999] p-2 filter-dropdown"
+                        style={{ 
+                          minWidth: '14rem',
+                          maxWidth: '20rem'
+                        }}
                       >
                         {options.map((option) => {
-                          const isSelected = filters[filterKey].includes(option);
+                          const value = filterKey === 'categories' ? option.id : option;
+                          const label = filterKey === 'categories' ? option.name : option;
+                          const isSelected = filters[filterKey].includes(value);
                           return (
                             <button
-                              key={option}
-                              onClick={() => toggleFilter(filterKey, option)}
+                              key={value}
+                              onClick={() => toggleFilter(filterKey, value)}
                               className={`w-full text-left px-4 py-2.5 rounded-xl text-sm flex items-center justify-between transition-colors ${isSelected
                                 ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium'
                                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                                 }`}
                             >
-                              {option}
+                              {label}
                               {isSelected && <Check size={16} />}
                             </button>
                           );
@@ -335,6 +403,17 @@ const Products = () => {
                   </AnimatePresence>
                 </div>
               ))}
+
+              {/* Clear All Filters Button */}
+              {(Object.values(filters).some(filter => filter.length > 0) || searchTerm) && (
+                <button
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-full bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+                >
+                  <X size={14} className="mr-2" />
+                  Clear All
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -382,6 +461,101 @@ const Products = () => {
         </section>
       )}
 
+      {/* Mobile Filters Drawer */}
+      <AnimatePresence>
+        {isMobileFiltersOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 md:hidden"
+          >
+            {/* Overlay */}
+            <button
+              className="absolute inset-0 bg-black/40"
+              onClick={() => setIsMobileFiltersOpen(false)}
+            />
+
+            {/* Bottom Sheet */}
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 260, damping: 25 }}
+              className="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-950 rounded-t-3xl shadow-2xl border-t border-gray-200 dark:border-gray-800 p-4 max-h-[80vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal size={18} className="text-gray-600 dark:text-gray-300" />
+                  <h3 className="text-base font-semibold">Filters</h3>
+                </div>
+                <button
+                  onClick={() => setIsMobileFiltersOpen(false)}
+                  className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                {Object.entries(filterOptions).map(([filterKey, options]) => (
+                  <div key={filterKey} className="border border-gray-100 dark:border-gray-800 rounded-2xl p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-semibold capitalize text-gray-800 dark:text-gray-100">
+                        {filterKey.replace(/([A-Z])/g, ' $1').trim()}
+                      </span>
+                      {filters[filterKey].length > 0 && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-200">
+                          {filters[filterKey].length} selected
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {options.map((option) => {
+                        const value = filterKey === 'categories' ? option.id : option;
+                        const label = filterKey === 'categories' ? option.name : option;
+                        const isSelected = filters[filterKey].includes(value);
+                        return (
+                          <button
+                            key={value}
+                            onClick={() => toggleFilter(filterKey, value)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                              isSelected
+                                ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-200 border-blue-200 dark:border-blue-800'
+                                : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {(Object.values(filters).some(filter => filter.length > 0) || searchTerm) && (
+                <div className="mt-4 flex gap-3">
+                  <button
+                    onClick={clearAllFilters}
+                    className="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-full bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800"
+                  >
+                    <X size={14} className="mr-2" />
+                    Clear all
+                  </button>
+                  <button
+                    onClick={() => setIsMobileFiltersOpen(false)}
+                    className="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold rounded-full bg-black text-white dark:bg-white dark:text-black"
+                  >
+                    Show results
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 3️⃣ PREMIUM PRODUCT GRID */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto scroll-mt-32" id="grid">
         <div className="flex justify-between items-end mb-12">
@@ -401,13 +575,13 @@ const Products = () => {
         />
 
         {/* Pagination & Empty States */}
-        {!loading && filteredProducts.length > 0 && (
+        {!loading && products.length > 0 && (
           <div className="mt-16 flex justify-center">
             <Pagination currentPage={currentPage} totalPages={totalPages} setCurrentPage={setCurrentPage} />
           </div>
         )}
 
-        {!loading && filteredProducts.length === 0 && (
+        {!loading && products.length === 0 && (
           <div className="text-center py-20 bg-gray-50 dark:bg-gray-900 rounded-[2rem] mt-8">
             <Search size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-6" />
             <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">No glasses found</h3>
@@ -415,10 +589,7 @@ const Products = () => {
               We couldn't find anything matching your current filters. Try adjusting your search or resetting filters to see more products.
             </p>
             <button
-              onClick={() => {
-                setSearchTerm('');
-                setFilters({ categories: [], priceRange: [0, 1000], frameTypes: [], gender: [], colors: [], rating: 0 });
-              }}
+              onClick={clearAllFilters}
               className="mt-8 px-8 py-3 bg-black text-white dark:bg-white dark:text-black rounded-xl font-semibold hover:scale-105 transition-transform"
             >
               Clear All Filters
@@ -550,59 +721,6 @@ const Products = () => {
           </div>
         </div>
       </section>
-
-      {/* 🔟 MINIMAL FOOTER */}
-      <footer className="bg-white dark:bg-black border-t border-gray-100 dark:border-gray-900 pt-16 pb-8">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-16">
-            <div className="col-span-2 lg:col-span-2">
-              <h2 className="text-2xl font-bold tracking-tight mb-4">Optique.</h2>
-              <p className="text-gray-500 dark:text-gray-400 max-w-sm mb-6">
-                Premium vision products designed for the modern lifestyle.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="font-semibold mb-4 uppercase text-sm tracking-wider">Shop</h4>
-              <ul className="space-y-3 text-gray-500 dark:text-gray-400">
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Eyeglasses</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Sunglasses</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Lenses</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Accessories</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold mb-4 uppercase text-sm tracking-wider">Services</h4>
-              <ul className="space-y-3 text-gray-500 dark:text-gray-400">
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Eye Tests</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Appointments</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Frame Fittings</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Repairs</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold mb-4 uppercase text-sm tracking-wider">Support</h4>
-              <ul className="space-y-3 text-gray-500 dark:text-gray-400">
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Contact Us</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">FAQ</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Shipping</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Returns</a></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-100 dark:border-gray-900 pt-8 flex flex-col md:flex-row items-center justify-between text-sm text-gray-400">
-            <p>© {new Date().getFullYear()} Optique Inc. All rights reserved.</p>
-            <div className="flex gap-6 mt-4 md:mt-0">
-              <a href="#" className="hover:text-black dark:hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-black dark:hover:text-white transition-colors">Terms of Service</a>
-            </div>
-          </div>
-        </div>
-      </footer>
-
       {/* Quick View Modal */}
       {showQuickView && selectedProduct && (
         <QuickViewModal

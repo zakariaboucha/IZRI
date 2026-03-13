@@ -24,7 +24,7 @@ import OAuthSuccess from "../pages/guest/OAUthSuccess.jsx";
 import OrderDetails from "../pages/OrderDetails.jsx";
 import AdminProducts from "../pages/admin/AdminProducts.jsx";
 import AdminOrders from "../pages/admin/AdminOrders.jsx";
-import Notifications from "../components/admin/notifications.jsx";
+import AdminNotifications from "../pages/admin/AdminNotifications.jsx";
 import AdminAppointments from "../pages/admin/AdminAppointments.jsx";
 import AdminTests from "../pages/admin/AdminTests.jsx";
 import AdminCategories from "../pages/admin/AdminCategories.jsx";
@@ -42,7 +42,7 @@ import Contact from "../pages/Public/Contact.jsx";
 import EyeTests from "../pages/Public/EyeTests.jsx";
 import OffersPage from "../pages/Public/Offers.jsx";
 import AdminOffers from "../pages/admin/AdminOffers.jsx";
-
+import AdminProductAttributes from "../pages/admin/AdminProductAttributes.jsx";
 
 export const router = createBrowserRouter([
     {
@@ -91,10 +91,6 @@ export const router = createBrowserRouter([
             {
                 path: "/offers",
                 element: <OffersPage />
-            },
-            {
-                path: "/notifications",
-                element: <Notifications />
             },
             {
                 path: "*",
@@ -218,6 +214,10 @@ export const router = createBrowserRouter([
                 element: <AdminAppointments />
             },
             {
+                path: 'notifications',
+                element: <AdminNotifications />
+            },
+            {
                 path: 'tests',
                 element: <AdminTests />
             },
@@ -228,6 +228,10 @@ export const router = createBrowserRouter([
             {
                 path: 'offers',
                 element: <AdminOffers />
+            },
+            {
+                path: 'product-attributes',
+                element: <AdminProductAttributes />
             }
         ]
 

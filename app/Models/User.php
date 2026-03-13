@@ -71,6 +71,10 @@ class User extends Authenticatable
     {
         return $this->hasOne(NotificationSetting::class);
     }
-    
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
 
 }

@@ -10,18 +10,21 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\NotificationSettingController;
 use App\Http\Controllers\OfferController;
+use App\Http\Controllers\ReviewController;
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return $request->user();
@@ -32,6 +35,8 @@ Route::get('/products',[ProductController::class,'index']);
 Route::get('/products/featured',[ProductController::class,'featured']);
 Route::get('/products/bestsellers',[ProductController::class,'bestsellers']);
 Route::get('/products/{id}',[ProductController::class,'show']);
+Route::get('/products/{id}/related',[ProductController::class,'relatedProducts']);
+Route::get('/products/{product}/reviews', [ReviewController::class, 'index']);
 Route::get('/categories',[CategoryController::class,'index']);
 Route::get('/categories/{id}',[CategoryController::class,'show']);
 
@@ -94,6 +99,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
+
+    // Reviews routes (authenticated users)
+    Route::post('/products/{product}/reviews', [ReviewController::class, 'store']);
 
     // Coupon routes (authenticated users)
     Route::post('/coupons/validate', [CouponController::class, 'validateCoupon']);
@@ -161,6 +169,12 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/categories', [CategoryController::class, 'store']);
     Route::put('/categories/{category}', [CategoryController::class, 'update']);
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
+    
+    // Product Attributes routes (admin only)
+    Route::get('/admin/attributes/{type}', [ProductAttributeController::class, 'index']);
+    Route::post('/admin/attributes/{type}', [ProductAttributeController::class, 'store']);
+    Route::put('/admin/attributes/{type}/{id}', [ProductAttributeController::class, 'update']);
+    Route::delete('/admin/attributes/{type}/{id}', [ProductAttributeController::class, 'destroy']);
 });
 
 // Stock management routes (admin only)

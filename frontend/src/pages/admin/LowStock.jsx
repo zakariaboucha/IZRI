@@ -32,55 +32,69 @@ export default function LowStock() {
   };
 
   return (
-    <div className="p-6 relative bg-gray-50 dark:bg-gray-900 min-h-screen">
-      {loading && <LoadingOverlay />}
+    <div className="relative">
+      {/* Removed LoadingOverlay to show consistent full table loading */}
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-          Low Stock Alerts
-        </h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1">
+            Low Stock Alerts
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Monitor items that are running out of stock.</p>
+        </div>
       </div>
 
       {/* Alert Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded shadow">
-          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Out of Stock</h3>
-          <p className="text-2xl font-bold text-red-600">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="bg-white dark:bg-[#1C1F26] p-5 rounded-xl shadow-sm border border-red-200 dark:border-red-900/50 flex flex-col justify-between transition-all hover:shadow-md hover:border-red-300 dark:hover:border-red-800">
+          <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Out of Stock</h3>
+          <p className="text-2xl font-bold text-red-600 dark:text-red-500">
             {lowStockItems.filter(item => item.stock === 0).length}
           </p>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded shadow">
-          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical Alerts</h3>
-          <p className="text-2xl font-bold text-orange-600">
+        <div className="bg-white dark:bg-[#1C1F26] p-5 rounded-xl shadow-sm border border-orange-200 dark:border-orange-900/50 flex flex-col justify-between transition-all hover:shadow-md hover:border-orange-300 dark:hover:border-orange-800">
+          <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Critical Alerts</h3>
+          <p className="text-2xl font-bold text-orange-600 dark:text-orange-500">
             {lowStockItems.filter(item => item.stock > 0 && (item.stock <= (item.low_stock_limit / 2) || item.stock <= 2)).length}
           </p>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded shadow">
-          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Low Stock Total</h3>
-          <p className="text-2xl font-bold text-yellow-600">
+        <div className="bg-white dark:bg-[#1C1F26] p-5 rounded-xl shadow-sm border border-yellow-200 dark:border-yellow-900/50 flex flex-col justify-between transition-all hover:shadow-md hover:border-yellow-300 dark:hover:border-yellow-800">
+          <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Low Stock Total</h3>
+          <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-500">
             {lowStockItems.length}
           </p>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-100 dark:bg-gray-700">
+      <div className="bg-white dark:bg-[#1C1F26] ring-1 ring-gray-200 dark:ring-gray-800/60 rounded-xl overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse min-w-full divide-y divide-gray-200 dark:divide-gray-800/60">
+          <thead className="bg-gray-50/50 dark:bg-gray-800/30">
             <tr>
-              <th className="p-3">Product</th>
-              <th className="p-3">Category</th>
-              <th className="p-3">Current Stock</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Last Updated</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Product</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Category</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Current Stock</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Updated</th>
             </tr>
           </thead>
 
-          <tbody>
-            {lowStockItems.length === 0 ? (
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60 bg-white dark:bg-[#1C1F26]">
+            {loading ? (
               <tr>
-                <td colSpan="5" className="p-4 text-center text-gray-500">
-                  No low stock items found 🎉
+                <td colSpan="5" className="px-6 py-20 text-center">
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="w-10 h-10 border-4 border-blue-100 dark:border-blue-900/20 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+                    <div className="text-gray-500 dark:text-gray-400 text-sm font-medium animate-pulse uppercase tracking-widest text-[10px]">Checking stock alerts...</div>
+                  </div>
+                </td>
+              </tr>
+            ) : lowStockItems.length === 0 ? (
+              <tr>
+                <td colSpan="5" className="px-6 py-12 text-center">
+                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🎉</div>
+                  <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">No low stock items found</h3>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">All your inventory is well-stocked.</p>
                 </td>
               </tr>
             ) : (
@@ -89,42 +103,49 @@ export default function LowStock() {
                 return (
                   <tr
                     key={item.id}
-                    className="border-t hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100"
+                    className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 group transition-colors"
                   >
-                    <td className="p-3">
-                      <div className="flex items-center gap-3">
-                        {item.image ? (
-                          <img
-                            src={`http://localhost:8000/storage/${item.image}`}
-                            alt={item.name}
-                            className="w-10 h-10 object-cover rounded"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 bg-gray-200 rounded"></div>
-                        )}
-                        <span className="font-medium">{item.name}</span>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="h-10 w-10 flex-shrink-0 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+                          {item.image ? (
+                            <img
+                              src={`http://localhost:8000/storage/${item.image}`}
+                              alt={item.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="h-full w-full flex items-center justify-center">
+                              <span className="text-gray-400 text-xs">No img</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.name}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">ID: #{item.id}</div>
+                        </div>
                       </div>
                     </td>
 
-                    <td className="p-3">
-                      <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-sm">
-                        {item.category?.name || 'No Category'}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400 border border-blue-100 dark:border-blue-800">
+                        {item.category?.name || 'Uncategorized'}
                       </span>
                     </td>
 
-                    <td className="p-3">
-                      <span className={`px-2 py-1 rounded text-sm font-semibold ${status.color}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${status.color.replace('text-', 'text-').replace('bg-', 'bg-opacity-20 bg-').replace('bg-', 'border-').replace(/-\d{3}/, '-200')} `}>
                         {item.stock}
                       </span>
                     </td>
 
-                    <td className="p-3">
-                      <span className={`px-2 py-1 rounded text-sm ${status.color}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.color.replace('text-', 'text-').replace('bg-', 'bg-opacity-20 bg-')}`}>
                         {status.label}
                       </span>
                     </td>
 
-                    <td className="p-3 text-gray-600 dark:text-gray-300">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {new Date(item.updated_at).toLocaleDateString()}
                     </td>
                   </tr>
@@ -135,6 +156,6 @@ export default function LowStock() {
         </table>
       </div>
 
-      </div>
+    </div>
   );
 }

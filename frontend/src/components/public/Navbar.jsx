@@ -6,7 +6,6 @@ import {
   User,
   Moon,
   Sun,
-  Search,
   Menu,
   X,
   ChevronDown,
@@ -67,7 +66,8 @@ const Navbar = () => {
 
   const navLinks = [
     { name: 'Home', path: '/' },
-    { name: 'Shop', path: '/shop', hasMegaMenu: true },
+    { name: 'Shop', path: '/shop' },
+    { name: 'Offers', path: '/offers' },
     { name: 'Eye Tests', path: '/eye-tests' },
     { name: 'Appointments', path: '/appointments' },
     { name: 'About', path: '/about' },
@@ -112,38 +112,7 @@ const Navbar = () => {
                       {link.name}
                       <span className="absolute -bottom-1 left-0 w-0 h-[2px] bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300 group-hover/nav:w-full group-hover/nav:shadow-[0_0_8px_rgba(34,211,238,0.8)]"></span>
                     </span>
-                    {link.hasMegaMenu && <ChevronDown size={14} className="group-hover/nav:rotate-180 transition-transform duration-300 ml-1" />}
                   </Link>
-
-                  {/* Mega Menu (Shop) */}
-                  {link.hasMegaMenu && (
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 pt-6 opacity-0 invisible group-hover/nav:opacity-100 group-hover/nav:visible transition-all duration-300 ease-in-out w-[800px] z-[60]">
-                      <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl rounded-2xl shadow-2xl dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)] border border-slate-200/50 dark:border-slate-700/50 p-6 relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/20 to-cyan-50/20 dark:from-blue-900/10 dark:to-cyan-900/10 pointer-events-none" />
-                        <div className="relative z-10 grid grid-cols-4 gap-6">
-                          {shopCategories.map((category) => (
-                            <Link
-                              key={category.name}
-                              to={category.link}
-                              className="group/item flex flex-col items-center gap-3 p-3 rounded-xl hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-300"
-                            >
-                              <div className="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 relative">
-                                <img
-                                  src={category.image}
-                                  alt={category.name}
-                                  className="w-full h-full object-cover transform group-hover/item:scale-110 transition-transform duration-700 ease-out"
-                                />
-                                <div className="absolute inset-0 bg-black/10 group-hover/item:bg-transparent transition-colors duration-300" />
-                              </div>
-                              <span className="font-medium text-slate-800 dark:text-slate-200 group-hover/item:text-blue-600 dark:group-hover/item:text-cyan-400 transition-colors">
-                                {category.name}
-                              </span>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
@@ -158,9 +127,6 @@ const Navbar = () => {
                 {isDarkMode ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}
               </button>
 
-              <button className="p-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-cyan-400 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-300 relative group">
-                <Search size={20} strokeWidth={1.5} />
-              </button>
 
               <Link
                 to="/wishlist"
@@ -224,7 +190,7 @@ const Navbar = () => {
               {/* Book Eye Test Button */}
               <div className="ml-2 pl-2 border-l border-slate-200 dark:border-slate-700/50">
                 <Link
-                  to="/eye-tests"
+                  to="/appointments"
                   className="px-6 py-2.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-[0_4px_15px_rgba(6,182,212,0.3)] hover:shadow-[0_4px_25px_rgba(6,182,212,0.5)] transition-all duration-300 transform hover:-translate-y-0.5 inline-block"
                 >
                   Book Eye Test
@@ -286,12 +252,6 @@ const Navbar = () => {
               </div>
               <span className="text-xs font-medium">Theme</span>
             </button>
-            <button className="flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400">
-              <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-full">
-                <Search size={20} />
-              </div>
-              <span className="text-xs font-medium">Search</span>
-            </button>
             <Link to="/wishlist" className="flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400">
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-full">
                 <Heart size={20} />
@@ -317,7 +277,6 @@ const Navbar = () => {
                 <span className="group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
                   {link.name}
                 </span>
-                {link.hasMegaMenu && <ChevronDown size={20} className="text-slate-400" />}
               </Link>
             ))}
           </div>
@@ -325,7 +284,7 @@ const Navbar = () => {
           {/* Mobile CTA */}
           <div className="p-6 pb-10">
             <Link
-              to="/eye-tests"
+              to="/appointments"
               className="w-full flex justify-center py-4 rounded-full text-lg font-semibold text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-[0_4px_25px_rgba(6,182,212,0.4)] transition-all"
             >
               Book Eye Test

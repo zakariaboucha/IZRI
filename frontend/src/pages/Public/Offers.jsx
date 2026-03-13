@@ -6,7 +6,6 @@ import {
     ArrowRight, Sparkles, SearchX
 } from "lucide-react";
 import offerService from "../../services/offerService";
-import Footer from "../../components/public/Footer";
 
 const BASE_URL = "http://localhost:8000";
 
@@ -165,8 +164,6 @@ export default function OffersPage() {
                     </div>
                 )}
             </div>
-
-            <Footer />
         </div>
     );
 }

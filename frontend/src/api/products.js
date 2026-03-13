@@ -21,10 +21,11 @@ export const productsAPI = {
     return response.data;
   },
 
-  
-
-
-  
+  // Get related products by product ID
+  getRelatedProducts: async (id) => {
+    const response = await BackAxios.get(`/api/products/${id}/related`);
+    return response.data;
+  },
 };
 
 export default productsAPI;

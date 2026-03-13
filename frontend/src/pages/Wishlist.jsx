@@ -138,7 +138,7 @@ const Wishlist = () => {
                 Save your favorite eyewear styles and come back to them anytime. Start browsing and add items you love!
               </p>
               <button
-                onClick={() => navigate('/products')}
+                onClick={() => navigate('/shop')}
                 className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 mx-auto"
               >
                 <ShoppingBag size={20} />

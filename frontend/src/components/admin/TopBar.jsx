@@ -1,5 +1,5 @@
 import {  useEffect, useState, useRef } from "react";
-import { FiBell, FiSun, FiMoon, FiLogOut } from "react-icons/fi";
+import { FiBell, FiSun, FiMoon, FiLogOut, FiShoppingCart, FiAlertTriangle, FiActivity } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import BackAxios from "../../api/axios.js";
 import { useAuth } from "../../context/userContext.jsx";
@@ -86,77 +86,93 @@ export default function AdminTopbar({ dark, setDark }) {
   };
 
   return (
-    <div className="flex justify-between items-center bg-white/20 dark:bg-gray-800/40 backdrop-blur-xl p-4 rounded-xl shadow mb-6">
-      <h2 className="text-xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h2>
+    <header className="sticky top-0 z-30 flex justify-between items-center px-8 py-4 w-full bg-white/80 dark:bg-[#1C1F26]/80 backdrop-blur-md border-b border-gray-200/60 dark:border-gray-800/60">
+      <div className="flex items-center gap-4">
+        <h2 className="text-lg font-bold tracking-tight text-gray-900 dark:text-white capitalize">
+          {location.pathname.split('/').pop() || 'Dashboard'}
+        </h2>
+      </div>
 
-      <div className="flex items-center space-x-4">
-      
-
-      {/* Notifications */}
+      <div className="flex items-center space-x-2">
+        {/* Notifications */}
         <div className="relative" ref={dropdownRef}>
           <button 
             onClick={() => setOpen(!open)}
-            className="relative text-gray-700 dark:text-gray-200 text-2xl p-2 rounded-full hover:bg-gray-200/30 dark:hover:bg-gray-700/30 transition"
+            className="flex items-center justify-center w-10 h-10 rounded-xl text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2D3139] hover:text-gray-900 dark:hover:text-gray-100 transition-all active:scale-95 relative ring-1 ring-gray-200/50 dark:ring-gray-800/50 shadow-sm"
           >
-            <FiBell />
+            <FiBell size={18} />
             {unread > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                {unread}
+              <span className="absolute -top-1 -right-1 ring-2 ring-white dark:ring-[#1C1F26] bg-blue-600 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center shadow-lg shadow-blue-500/40">
+                {unread > 9 ? '9+' : unread}
               </span>
             )}
           </button>
           
           {/* Notifications Dropdown */}
           {open && (
-            <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
-              <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                <h3 className="font-semibold text-gray-900 dark:text-white">Notifications</h3>
+            <div className="absolute right-0 mt-3 w-80 bg-white dark:bg-[#1C1F26] border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl z-50 overflow-hidden text-sm origin-top-right ring-1 ring-black/5 animate-in fade-in zoom-in-95 duration-200">
+              <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-gray-800/30">
+                <h3 className="font-bold text-gray-900 dark:text-white">Notifications</h3>
+                {unread > 0 && <span className="text-[10px] px-2 py-0.5 bg-blue-600 text-white rounded-full font-bold uppercase tracking-wider shadow-sm">{unread} new</span>}
               </div>
-              {notifications.length === 0 ? (
-                <div className="p-4 text-center text-gray-500 dark:text-gray-400">
-                  No notifications
-                </div>
-              ) : (
-                notifications.slice(0, 5).map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() => openNotification(n)}
-                    className="p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer"
-                  >
-                    <div className="flex items-start">
-                      <span className="mr-2 text-lg">
-                        {n.data?.title?.includes("Order") ? "🛒" : 
-                         n.data?.title?.includes("Stock") ? "⚠️" : 
-                         n.data?.title?.includes("Test") ? "🔬" : "🔔"}
-                      </span>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">
-                          {n.data?.title || 'Notification'}
-                        </p>
-                        <p className="text-xs text-gray-600 dark:text-gray-400">
-                          {n.data?.message || ''}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                          {new Date(n.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                      {!n.read_at && (
-                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                      )}
+              
+              <div className="max-h-[380px] overflow-y-auto custom-scrollbar">
+                {notifications.length === 0 ? (
+                  <div className="p-10 text-center text-gray-500 flex flex-col items-center">
+                    <div className="w-12 h-12 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-3">
+                      <FiBell className="text-xl text-gray-300 dark:text-gray-600" />
                     </div>
+                    <p className="font-medium text-gray-400">All caught up!</p>
                   </div>
-                ))
-              )}
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      onClick={() => openNotification(n)}
+                      className={`p-4 border-b border-gray-50 dark:border-gray-800/50 hover:bg-gray-50 dark:hover:bg-[#2D3139]/50 cursor-pointer transition-colors relative ${!n.read_at ? 'bg-blue-50/10 dark:bg-blue-500/5' : ''}`}
+                    >
+                      <div className="flex gap-4 relative">
+                        <div className={`mt-0.5 flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center shadow-sm
+                          ${n.data?.title?.includes("Order") ? "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400" : 
+                            n.data?.title?.includes("Stock") ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400" : 
+                            n.data?.title?.includes("Test") ? "bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400" : 
+                            "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400"}
+                        `}>
+                           {n.data?.title?.includes("Order") ? <FiShoppingCart size={16} /> : 
+                            n.data?.title?.includes("Stock") ? <FiAlertTriangle size={16} /> : 
+                            n.data?.title?.includes("Test") ? <FiActivity size={16} /> : 
+                            <FiBell size={16} />}
+                        </div>
+                        <div className="flex-1">
+                          <p className={`text-sm tracking-tight leading-tight mb-1 ${!n.read_at ? 'font-bold text-gray-900 dark:text-white' : 'font-semibold text-gray-600 dark:text-gray-400'}`}>
+                            {n.data?.title || 'Notification'}
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-500 line-clamp-2 leading-relaxed">
+                            {n.data?.message || ''}
+                          </p>
+                          <p className="text-[10px] text-gray-400 dark:text-gray-600 mt-2 font-bold uppercase tracking-wider">
+                            {new Date(n.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                        {!n.read_at && (
+                          <div className="absolute -left-1 top-4 w-1.5 h-1.5 bg-blue-600 rounded-full shadow-[0_0_8px_rgba(37,99,235,0.8)]"></div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              
               {notifications.length > 0 && (
-                <div className="p-2 border-t border-gray-200 dark:border-gray-700">
+                <div className="p-3 bg-gray-50/80 dark:bg-[#1C1F26] border-t border-gray-100 dark:border-gray-800 text-center">
                   <button
                     onClick={() => {
-                      navigate('/notifications');
+                      navigate('/admin/notifications');
                       setOpen(false);
                     }}
-                    className="w-full text-center text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors uppercase tracking-widest"
                   >
-                    View all notifications
+                    View All
                   </button>
                 </div>
               )}
@@ -164,26 +180,31 @@ export default function AdminTopbar({ dark, setDark }) {
           )}
         </div>
 
-        {/* Dark / Light Mode Toggle */}
+        <div className="w-px h-6 bg-gray-200 dark:bg-gray-800 mx-1"></div>
+
+        {/* Theme Toggle */}
         <button
           onClick={() => setDark(!dark)}
-          className="text-gray-700 dark:text-gray-200 text-2xl p-2 rounded-full hover:bg-gray-200/30 dark:hover:bg-gray-700/30 transition"
+          className="flex items-center justify-center w-10 h-10 rounded-xl text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2D3139] hover:text-gray-900 dark:hover:text-gray-100 transition-all active:scale-95 ring-1 ring-gray-200/50 dark:ring-gray-800/50 shadow-sm"
         >
-          {dark ? <FiSun /> : <FiMoon />}
+          {dark ? <FiSun size={18} /> : <FiMoon size={18} />}
         </button>
 
-        {/* Logout Button */}
-        <button
-          onClick={logout}
-          className="group relative flex items-center justify-center w-10 h-10 bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900 rounded-full transition-all duration-300 overflow-hidden"
-          title="Logout"
-        >
-          <FiLogOut className="text-gray-600 dark:text-gray-300 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors duration-300" />
-          <span className="absolute inset-0 bg-red-600 transform scale-0 group-hover:scale-100 transition-transform duration-300 rounded-full flex items-center justify-center">
-            <FiLogOut className="text-white" />
-          </span>
-        </button>
+        {/* User Profile / Logout */}
+        <div className="flex items-center gap-2 pl-2">
+          <div className="hidden sm:flex flex-col items-end pr-2">
+            <p className="text-xs font-bold text-gray-900 dark:text-white leading-none capitalize">{user?.name || 'Admin'}</p>
+            <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-none mt-1">Administrator</p>
+          </div>
+          <button
+            onClick={logout}
+            className="flex items-center justify-center w-10 h-10 rounded-xl text-gray-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 ring-1 ring-gray-200/50 dark:ring-gray-800/50 shadow-sm"
+            title="Logout"
+          >
+            <FiLogOut size={18} />
+          </button>
+        </div>
       </div>
-    </div>
+    </header>
   );
 }

@@ -3,8 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { productsAPI } from '../api/products';
+import { reviewsAPI } from '../api/reviews';
 import { useDarkMode } from '../context/DarkModeContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/userContext';
 import { getImageUrl } from '../api/utils';
 import {
   Heart,
@@ -26,6 +28,7 @@ const ProductDetails = () => {
   const { id } = useParams();
   const { isDarkMode } = useDarkMode();
   const { addToCart } = useCart();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
@@ -42,6 +45,16 @@ const ProductDetails = () => {
   const [selectedSize, setSelectedSize] = useState('Medium (52-18-140)');
   const [activeFaq, setActiveFaq] = useState(null);
 
+  // Reviews state
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [newReview, setNewReview] = useState({ rating: 5, comment: '' });
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Related products
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [relatedLoading, setRelatedLoading] = useState(true);
+
   const { scrollY } = useScroll();
   const showStickyAddToCart = useTransform(scrollY, [0, 800], [0, 1]);
   const stickyY = useTransform(showStickyAddToCart, [0, 1], [50, 0]);
@@ -53,6 +66,12 @@ const ProductDetails = () => {
         const response = await productsAPI.getProduct(id);
 
         if (response.success && response.product) {
+          const avg = response.product.reviews_avg_rating;
+          const numericRating =
+            avg !== null && avg !== undefined
+              ? Math.round(parseFloat(avg) * 10) / 10
+              : (parseFloat(response.product.rating) || 0);
+
           const transformedProduct = {
             id: response.product.id,
             name: response.product.name,
@@ -70,8 +89,8 @@ const ProductDetails = () => {
               '/api/placeholder/1000/1000'
             ],
             category: response.product.category?.name || 'Optical Frames',
-            rating: response.product.rating || 4.9,
-            reviews: response.product.reviews_count || 128,
+            rating: numericRating,
+            reviews: response.product.reviews_count || 0,
             stock: parseInt(response.product.stock) || 0,
             gender: response.product.gender || 'Unisex',
             description: response.product.description || 'Experience ultimate clarity and premium design. These glasses combine advanced optical engineering with a lightweight frame, perfect for both everyday wear and professional settings.'
@@ -91,9 +110,91 @@ const ProductDetails = () => {
       }
     };
 
+    const fetchReviews = async () => {
+      if (!id) return;
+      setReviewsLoading(true);
+      try {
+        const data = await reviewsAPI.getProductReviews(id);
+        setReviews(data || []);
+      } catch (error) {
+        console.error('Error fetching reviews:', error);
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+
+    const fetchRelated = async () => {
+      if (!id) return;
+      setRelatedLoading(true);
+      try {
+        const data = await productsAPI.getRelatedProducts(id);
+        const mapped = (data || []).map((p) => {
+          const avg = p.reviews_avg_rating;
+          const numericRating =
+            avg !== null && avg !== undefined
+              ? Math.round(parseFloat(avg) * 10) / 10
+              : (parseFloat(p.rating) || 0);
+          return {
+            id: p.id,
+            name: p.name,
+            price: parseFloat(p.price) || 0,
+            image: getImageUrl(p.image),
+            rating: numericRating,
+            reviewsCount: p.reviews_count || 0,
+          };
+        });
+        setRelatedProducts(mapped);
+      } catch (error) {
+        console.error('Error fetching related products:', error);
+      } finally {
+        setRelatedLoading(false);
+      }
+    };
+
     fetchProduct();
+    fetchReviews();
+    fetchRelated();
     window.scrollTo(0, 0);
   }, [id, navigate]);
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!user) {
+      toast.error('Please login to write a review');
+      navigate('/login');
+      return;
+    }
+    if (!newReview.rating || !newReview.comment.trim()) {
+      toast.error('Please add a rating and comment');
+      return;
+    }
+    try {
+      setSubmittingReview(true);
+      const created = await reviewsAPI.createReview(id, {
+        rating: newReview.rating,
+        comment: newReview.comment.trim()
+      });
+      setReviews((prev) => {
+        const exists = prev.find((r) => r.id === created.id);
+        if (exists) {
+          return prev.map((r) => (r.id === created.id ? created : r));
+        }
+        return [created, ...prev];
+      });
+      setNewReview({ rating: 5, comment: '' });
+      toast.success('Thank you for your review!');
+    } catch (error) {
+      console.error('Error creating review:', error);
+      if (error.response?.status === 401) {
+        toast.error('Please login to write a review');
+        navigate('/login');
+      } else {
+        toast.error('Failed to submit review');
+      }
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const handleImageMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -132,6 +233,10 @@ const ProductDetails = () => {
   if (!product) return null;
 
   const hasDiscount = product.discountPrice && product.discountPrice < product.price;
+  const averageRating =
+    reviews.length > 0
+      ? (reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length).toFixed(1)
+      : product.rating;
 
   const colors = [
     { name: 'Black', hex: '#111111' },
@@ -253,10 +358,10 @@ const ProductDetails = () => {
             <div className="flex items-center gap-2 mb-8">
               <div className="flex items-center gap-1 bg-black/5 dark:bg-white/10 px-3 py-1.5 rounded-full">
                 <Star size={16} className="text-yellow-500 fill-current" />
-                <span className="font-semibold text-sm">{product.rating}</span>
+                <span className="font-semibold text-sm">{averageRating}</span>
               </div>
               <span className="text-sm font-medium text-gray-500 dark:text-gray-400 underline decoration-gray-300 underline-offset-4 cursor-pointer">
-                {product.reviews} Reviews
+                {reviews.length > 0 ? `${reviews.length} Review${reviews.length > 1 ? 's' : ''}` : 'No reviews yet'}
               </span>
             </div>
 
@@ -499,65 +604,169 @@ const ProductDetails = () => {
             <h2 className="text-4xl font-extrabold tracking-tight mb-3">Customer Reviews</h2>
             <div className="flex items-center gap-3">
               <div className="flex text-yellow-500">
-                <Star size={24} className="fill-current" /><Star size={24} className="fill-current" /><Star size={24} className="fill-current" /><Star size={24} className="fill-current" /><Star size={24} className="fill-current" />
+                {[...Array(5)].map((_, idx) => (
+                  <Star
+                    key={idx}
+                    size={24}
+                    className={idx < Math.round(averageRating) ? 'fill-current' : 'text-gray-300 dark:text-gray-700'}
+                  />
+                ))}
               </div>
-              <span className="text-2xl font-bold">{product.rating}</span>
-              <span className="text-gray-500 dark:text-gray-400 font-medium ml-2">Based on {product.reviews} reviews</span>
+              <span className="text-2xl font-bold">{averageRating}</span>
+              <span className="text-gray-500 dark:text-gray-400 font-medium ml-2">
+                {reviews.length > 0 ? `Based on ${reviews.length} review${reviews.length > 1 ? 's' : ''}` : 'No reviews yet'}
+              </span>
             </div>
           </div>
-          <button className="px-6 py-3 border-2 border-black dark:border-white rounded-full font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors">
-            Write a Review
-          </button>
+          {user ? (
+            <a
+              href="#write-review"
+              className="px-6 py-3 border-2 border-black dark:border-white rounded-full font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+            >
+              Write a Review
+            </a>
+          ) : (
+            <button
+              onClick={() => navigate('/login')}
+              className="px-6 py-3 border-2 border-black dark:border-white rounded-full font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+            >
+              Login to review
+            </button>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {[
-            { n: "Alexander P.", d: "Oct 12, 2025", t: "Incredible clarity and build quality.", r: 5 },
-            { n: "Sophia M.", d: "Sep 28, 2025", t: "Lightest frames I've ever worn. Highly recommend.", r: 5 },
-            { n: "James T.", d: "Aug 15, 2025", t: "Look great, feel premium, but took a bit long to ship.", r: 4 }
-          ].map((rev, i) => (
-            <div key={i} className="bg-gray-50 dark:bg-[#111] p-8 rounded-3xl">
-              <div className="flex gap-1 text-yellow-500 mb-4">
-                {[...Array(5)].map((_, idx) => <Star key={idx} size={16} className={idx < rev.r ? "fill-current" : "text-gray-300 dark:text-gray-700"} />)}
-              </div>
-              <p className="text-lg font-bold mb-6">"{rev.t}"</p>
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-500">
-                  {rev.n[0]}
+        {/* Reviews list */}
+        {reviewsLoading ? (
+          <p className="text-gray-500 dark:text-gray-400">Loading reviews...</p>
+        ) : reviews.length === 0 ? (
+          <p className="text-gray-500 dark:text-gray-400">No reviews yet. Be the first to review this product.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {reviews.map((rev) => (
+              <div key={rev.id} className="bg-gray-50 dark:bg-[#111] p-8 rounded-3xl">
+                <div className="flex gap-1 text-yellow-500 mb-4">
+                  {[...Array(5)].map((_, idx) => (
+                    <Star
+                      key={idx}
+                      size={16}
+                      className={idx < (rev.rating || 0) ? 'fill-current' : 'text-gray-300 dark:text-gray-700'}
+                    />
+                  ))}
                 </div>
-                <div>
-                  <div className="font-bold flex items-center gap-2">{rev.n} <Check size={14} className="text-green-500" /></div>
-                  <div className="text-sm text-gray-500">{rev.d}</div>
+                {rev.comment && <p className="text-lg font-bold mb-6">"{rev.comment}"</p>}
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-800 flex items-center justify-center font-bold text-gray-500">
+                    {(rev.user?.name || '?').charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="font-bold flex items-center gap-2">
+                      {rev.user?.name || 'Anonymous'} <Check size={14} className="text-green-500" />
+                    </div>
+                    {rev.created_at && (
+                      <div className="text-sm text-gray-500">
+                        {new Date(rev.created_at).toLocaleDateString()}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {/* Write review form */}
+        {user && (
+          <div id="write-review" className="mt-16 max-w-2xl">
+            <h3 className="text-2xl font-bold mb-4">Write a review</h3>
+            <form onSubmit={handleSubmitReview} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Rating</label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setNewReview((prev) => ({ ...prev, rating: value }))}
+                      className={`w-10 h-10 flex items-center justify-center rounded-full border ${
+                        newReview.rating === value
+                          ? 'bg-yellow-400 text-black border-yellow-500'
+                          : 'border-gray-300 dark:border-gray-700 text-gray-500'
+                      }`}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Comment</label>
+                <textarea
+                  rows="4"
+                  className="w-full rounded-2xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-black px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  placeholder="Share your experience with this product..."
+                  value={newReview.comment}
+                  onChange={(e) => setNewReview((prev) => ({ ...prev, comment: e.target.value }))}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submittingReview}
+                className="px-6 py-3 rounded-full bg-black text-white dark:bg-white dark:text-black font-bold hover:scale-105 active:scale-95 transition-transform disabled:opacity-60"
+              >
+                {submittingReview ? 'Submitting...' : 'Submit review'}
+              </button>
+            </form>
+          </div>
+        )}
       </section>
 
       {/* 6️⃣ RELATED PRODUCTS */}
       <section className="py-24 bg-white dark:bg-[#0A0A0A]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <h2 className="text-3xl font-bold tracking-tight mb-10">You might also like</h2>
-          <div className="flex overflow-x-auto gap-6 pb-8 snap-x snap-mandatory scrollbar-hide w-full" style={{ scrollbarWidth: 'none' }}>
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="min-w-[280px] md:min-w-[320px] snap-start flex-none">
-                <div className="bg-gray-50 dark:bg-[#111] rounded-[2rem] p-6 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl transition-all aspect-[4/5] flex flex-col group cursor-pointer">
-                  <div className="flex-1 bg-white dark:bg-black/20 rounded-xl mb-6 flex items-center justify-center mix-blend-multiply dark:mix-blend-normal">
-                    <img src="/api/placeholder/300/300" alt="Related" className="w-3/4 object-contain group-hover:scale-110 group-hover:-translate-y-2 transition-all duration-500 drop-shadow-xl" />
-                  </div>
-                  <h4 className="font-bold text-lg">Optique Signature {item}</h4>
-                  <p className="text-gray-500 mb-4">Italian Acetate</p>
-                  <div className="mt-auto flex justify-between items-center">
-                    <span className="font-bold text-xl">$219.00</span>
-                    <button className="px-4 py-2 bg-black text-white dark:bg-white dark:text-black rounded-lg text-sm font-semibold hover:scale-105 active:scale-95 transition-transform">
-                      View
-                    </button>
+          {relatedLoading ? (
+            <p className="text-gray-500 dark:text-gray-400">Loading related products...</p>
+          ) : relatedProducts.length === 0 ? (
+            <p className="text-gray-500 dark:text-gray-400">No related products found.</p>
+          ) : (
+            <div
+              className="flex overflow-x-auto gap-6 pb-8 snap-x snap-mandatory scrollbar-hide w-full"
+              style={{ scrollbarWidth: 'none' }}
+            >
+              {relatedProducts.map((rp) => (
+                <div key={rp.id} className="min-w-[280px] md:min-w-[320px] snap-start flex-none">
+                  <div className="bg-gray-50 dark:bg-[#111] rounded-[2rem] p-6 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl transition-all aspect-[4/5] flex flex-col group cursor-pointer">
+                    <div className="flex-1 bg-white dark:bg-black/20 rounded-xl mb-6 flex items-center justify-center mix-blend-multiply dark:mix-blend-normal">
+                      <img
+                        src={rp.image}
+                        alt={rp.name}
+                        className="w-3/4 object-contain group-hover:scale-110 group-hover:-translate-y-2 transition-all duration-500 drop-shadow-xl"
+                      />
+                    </div>
+                    <h4 className="font-bold text-lg">{rp.name}</h4>
+                    <div className="flex items-center text-sm text-gray-500 dark:text-gray-400 mb-2">
+                      <Star size={14} className="text-yellow-500 fill-current mr-1" />
+                      <span>{rp.rating?.toFixed ? rp.rating.toFixed(1) : rp.rating || '0.0'}</span>
+                      {typeof rp.reviewsCount === 'number' && (
+                        <span className="ml-1 text-gray-400">({rp.reviewsCount})</span>
+                      )}
+                    </div>
+                    <div className="mt-auto flex justify-between items-center">
+                      <span className="font-bold text-xl">
+                        ${(parseFloat(rp.price) || 0).toFixed(2)}
+                      </span>
+                      <button
+                        onClick={() => navigate(`/product/${rp.id}`)}
+                        className="px-4 py-2 bg-black text-white dark:bg-white dark:text-black rounded-lg text-sm font-semibold hover:scale-105 active:scale-95 transition-transform"
+                      >
+                        View
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

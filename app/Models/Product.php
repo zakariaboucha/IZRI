@@ -19,6 +19,11 @@ class Product extends Model
         'featured',
         'sales_count',
         'low_stock_limit',
+        'frame_width',
+        'bridge_width',
+        'temple_length',
+        'lens_material_id',
+        'frame_material_id',
     ];
 
     /**
@@ -55,6 +60,11 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
     // Scope to get only featured products
     public function scopeFeatured($query)
     {
@@ -77,5 +87,30 @@ class Product extends Model
     public function incrementSalesCount($quantity = 1)
     {
         $this->increment('sales_count', $quantity);
+    }
+
+    public function frameColors()
+    {
+        return $this->belongsToMany(FrameColor::class, 'product_frame_colors');
+    }
+
+    public function frameSizes()
+    {
+        return $this->belongsToMany(FrameSize::class, 'product_frame_sizes');
+    }
+
+    public function frameMaterial()
+    {
+        return $this->belongsTo(FrameMaterial::class);
+    }
+
+    public function lensMaterial()
+    {
+        return $this->belongsTo(LensMaterial::class);
+    }
+
+    public function lensTypes()
+    {
+        return $this->belongsToMany(LensType::class, 'product_lens_types')->withPivot('price');
     }
 }

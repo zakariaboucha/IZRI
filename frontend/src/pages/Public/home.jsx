@@ -9,7 +9,6 @@ import WhyChooseUs from "../../components/public/home/WhyChooseUs";
 import CustomerReviews from "../../components/public/home/CustomerReviews";
 import SpecialOffer from "../../components/public/home/SpecialOffer";
 import OffersSection from "../../components/public/home/OffersSection";
-import Footer from "../../components/public/Footer";
 import { useDarkMode } from "../../context/DarkModeContext";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -61,7 +60,6 @@ export default function Home() {
         <CustomerReviews />
         <SpecialOffer />
       </main>
-      <Footer />
     </div>
   );
 }

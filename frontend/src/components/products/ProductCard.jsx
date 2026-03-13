@@ -101,7 +101,11 @@ const ProductCard = ({
 
         {/* Product Image */}
         <motion.img
-          src={imageError ? '/api/placeholder/400/400' : product.image}
+          src={
+            imageError
+              ? 'https://images.unsplash.com/photo-1511499767150-6f32a88e3e0e?auto=format&fit=crop&q=80&w=800'
+              : product.image
+          }
           alt={product.name}
           className="w-full h-auto object-contain max-h-[220px] drop-shadow-[0_20px_20px_rgba(0,0,0,0.15)] dark:drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)]"
           onError={() => setImageError(true)}
@@ -122,7 +126,14 @@ const ProductCard = ({
           </h3>
           <div className="flex items-center bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full text-xs font-medium border border-gray-200 dark:border-gray-700">
             <Star size={12} className="text-yellow-500 fill-current mr-1" />
-            <span className="text-gray-700 dark:text-gray-300">{product.rating}</span>
+            <span className="text-gray-700 dark:text-gray-300">
+              {product.rating?.toFixed ? product.rating.toFixed(1) : product.rating || '0.0'}
+            </span>
+            {typeof product.reviewsCount === 'number' && (
+              <span className="ml-1 text-gray-400">
+                ({product.reviewsCount})
+              </span>
+            )}
           </div>
         </div>
 

@@ -41,100 +41,129 @@ export default function StockList() {
   };
 
   return (
-    <div className="p-6 relative bg-gray-50 dark:bg-gray-900 min-h-screen">
-      {loading && <LoadingOverlay />}
+    <div className="relative">
+      {/* Removed LoadingOverlay to show consistent full table loading */}
 
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-          Stock List
-        </h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1">
+            Stock List
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Manage and update your product inventory.</p>
+        </div>
       </div>
 
       {/* Search */}
-      <div className="mb-6">
-        <input
-          type="text"
-          placeholder="Search products..."
-          className="border border-gray-300 dark:border-gray-600 p-2 rounded w-1/3 dark:bg-gray-700 dark:text-gray-100"
-          value={searchTerm}
-          onChange={(e) => {
-            setCurrentPage(1);
-            setSearchTerm(e.target.value);
-          }}
-        />
+      <div className="flex flex-col sm:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <div className="relative w-full sm:w-80">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg className="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            placeholder="Search products..."
+            className="block w-full pl-10 pr-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg leading-5 bg-white dark:bg-[#1C1F26] text-gray-900 dark:text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+            value={searchTerm}
+            onChange={(e) => {
+              setCurrentPage(1);
+              setSearchTerm(e.target.value);
+            }}
+          />
+        </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-gray-800 shadow rounded overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-100 dark:bg-gray-700">
+      {/* Table */}
+      <div className="bg-white dark:bg-[#1C1F26] ring-1 ring-gray-200 dark:ring-gray-800/60 rounded-xl overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse min-w-full divide-y divide-gray-200 dark:divide-gray-800/60">
+          <thead className="bg-gray-50/50 dark:bg-gray-800/30">
             <tr>
-              <th className="p-3">Product</th>
-              <th className="p-3">Category</th>
-              <th className="p-3">Current Stock</th>
-              <th className="p-3">Last Updated</th>
-              <th className="p-3 text-center">Actions</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Product</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Category</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Current Stock</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Updated</th>
+              <th scope="col" className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Actions</th>
             </tr>
           </thead>
 
-          <tbody>
-            {stock.length === 0 ? (
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60 bg-white dark:bg-[#1C1F26]">
+            {loading ? (
               <tr>
-                <td colSpan="5" className="p-4 text-center text-gray-500">
-                  No stock data found
+                <td colSpan="5" className="px-6 py-20 text-center">
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="w-10 h-10 border-4 border-blue-100 dark:border-blue-900/20 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+                    <div className="text-gray-500 dark:text-gray-400 text-sm font-medium animate-pulse uppercase tracking-widest text-[10px]">Loading stock list...</div>
+                  </div>
+                </td>
+              </tr>
+            ) : stock.length === 0 ? (
+              <tr>
+                <td colSpan="5" className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                  <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">📦</div>
+                  <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">No stock data found</h3>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Try adjusting your filters or search terms.</p>
                 </td>
               </tr>
             ) : (
               stock.map((item) => (
                 <tr
                   key={item.id}
-                  className="border-t hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-100"
+                  className="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 group transition-colors"
                 >
-                  <td className="p-3">
-                    <div className="flex items-center gap-3">
-                      {item.image ? (
-                        <img
-                          src={`http://localhost:8000/storage/${item.image}`}
-                          alt={item.name}
-                          className="w-10 h-10 object-cover rounded"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 bg-gray-200 rounded"></div>
-                      )}
-                      <span className="font-medium">{item.name}</span>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="h-10 w-10 flex-shrink-0 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+                        {item.image ? (
+                          <img
+                            src={`http://localhost:8000/storage/${item.image}`}
+                            alt={item.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="h-full w-full flex items-center justify-center">
+                            <span className="text-gray-400 text-xs">No img</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="ml-4">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.name}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">ID: #{item.id}</div>
+                      </div>
                     </div>
                   </td>
 
-                  <td className="p-3">
-                    <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-sm">
-                      {item.category?.name || 'No Category'}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400 border border-blue-100 dark:border-blue-800">
+                      {item.category?.name || 'Uncategorized'}
                     </span>
                   </td>
 
-                  <td className="p-3">
+                  <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`px-2 py-1 rounded text-sm ${
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                         item.stock > 10
-                          ? "bg-green-100 text-green-700"
+                          ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800"
                           : item.stock > 0
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-red-100 text-red-600"
+                          ? "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800"
+                          : "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800"
                       }`}
                     >
-                      {item.stock}
+                      {item.stock} in stock
                     </span>
                   </td>
 
-                  <td className="p-3 text-gray-600 dark:text-gray-300">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                     {new Date(item.updated_at).toLocaleDateString()}
                   </td>
 
-                  <td className="p-3 text-center">
+                  <td className="px-6 py-4 whitespace-nowrap text-center">
                     <input
                       type="number"
                       min="0"
                       defaultValue={item.stock}
-                      className="w-20 p-1 border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-gray-100 text-center"
+                      className="w-24 p-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-200 dark:border-gray-700 rounded-lg dark:bg-[#1C1F26] text-gray-900 dark:text-gray-100 text-center transition-colors"
                       onBlur={(e) => {
                         const newStock = parseInt(e.target.value);
                         if (newStock !== item.stock && newStock >= 0) {

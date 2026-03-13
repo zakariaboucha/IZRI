@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -226,17 +227,20 @@ const Contact = () => {
     {
       icon: <MapPin className="w-6 h-6" />,
       title: "Address",
-      content: "123 Vision Street, Optical District, NY 10001"
+      content: "123 Vision Street, Optical District, NY 10001",
+      link: "https://www.google.com/maps/search/?api=1&query=123+Vision+Street+Optical+District+NY+10001"
     },
     {
       icon: <Phone className="w-6 h-6" />,
       title: "Phone",
-      content: "+1 (555) 123-4567"
+      content: "+1 (555) 123-4567",
+      link: "tel:+15551234567"
     },
     {
       icon: <Mail className="w-6 h-6" />,
       title: "Email",
-      content: "info@optique.com"
+      content: "info@optique.com",
+      link: "mailto:info@optique.com"
     },
     {
       icon: <Clock className="w-6 h-6" />,
@@ -251,21 +255,24 @@ const Contact = () => {
       title: "Shop Glasses",
       description: "Browse our premium collection of eyewear",
       buttonText: "Shop Now",
-      buttonColor: "bg-blue-600 hover:bg-blue-700"
+      buttonColor: "bg-blue-600 hover:bg-blue-700",
+      link: "/shop"
     },
     {
       icon: <Eye className="w-8 h-8" />,
       title: "Book Eye Test",
       description: "Schedule your comprehensive eye examination",
       buttonText: "Book Now",
-      buttonColor: "bg-cyan-600 hover:bg-cyan-700"
+      buttonColor: "bg-cyan-600 hover:bg-cyan-700",
+      link: "/appointments"
     },
     {
       icon: <Calendar className="w-8 h-8" />,
       title: "Schedule Appointment",
       description: "Book a consultation with our specialists",
       buttonText: "Schedule",
-      buttonColor: "bg-purple-600 hover:bg-purple-700"
+      buttonColor: "bg-purple-600 hover:bg-purple-700",
+      link: "/appointments"
     }
   ];
 
@@ -275,23 +282,114 @@ const Contact = () => {
     { icon: <Zap className="w-6 h-6" />, title: "Quick Response" }
   ];
 
+  const handleCardHover = (e, isEnter) => {
+    const card = e.currentTarget;
+    const icon = card.querySelector('.card-icon-container');
+    const indicator = card.querySelector('.bottom-indicator');
+    
+    if (isEnter) {
+      gsap.to(card, {
+        y: -15,
+        scale: 1.02,
+        boxShadow: '0 40px 80px rgba(0,0,0,0.1)',
+        duration: 0.4,
+        ease: 'power2.out'
+      });
+      if (icon) {
+        gsap.to(icon, {
+          rotate: 10,
+          scale: 1.1,
+          duration: 0.4,
+          ease: 'power2.out'
+        });
+      }
+      if (indicator) {
+        gsap.to(indicator, {
+          width: '50%',
+          duration: 0.4,
+          ease: 'power2.out'
+        });
+      }
+    } else {
+      gsap.to(card, {
+        y: 0,
+        scale: 1,
+        boxShadow: '0 20px 50px rgba(0,0,0,0.04)',
+        duration: 0.4,
+        ease: 'power2.inOut'
+      });
+      if (icon) {
+        gsap.to(icon, {
+          rotate: 0,
+          scale: 1,
+          duration: 0.4,
+          ease: 'power2.inOut'
+        });
+      }
+      if (indicator) {
+        gsap.to(indicator, {
+          width: '0%',
+          duration: 0.4,
+          ease: 'power2.inOut'
+        });
+      }
+    }
+  };
+
+  const handleActionCardHover = (e, isEnter) => {
+    const card = e.currentTarget;
+    const icon = card.querySelector('.action-icon');
+    
+    if (isEnter) {
+      gsap.to(card, {
+        y: -20,
+        scale: 1.03,
+        duration: 0.5,
+        ease: 'power2.out'
+      });
+      if (icon) {
+        gsap.to(icon, {
+          rotate: 6,
+          scale: 1.15,
+          duration: 0.5,
+          ease: 'back.out(1.7)'
+        });
+      }
+    } else {
+      gsap.to(card, {
+        y: 0,
+        scale: 1,
+        duration: 0.5,
+        ease: 'power2.inOut'
+      });
+      if (icon) {
+        gsap.to(icon, {
+          rotate: 0,
+          scale: 1,
+          duration: 0.5,
+          ease: 'power2.inOut'
+        });
+      }
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-cyan-50">
+    <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-cyan-50 dark:from-gray-900 dark:via-gray-950 dark:to-black transition-colors duration-500">
       {/* Hero Section */}
       <section ref={heroRef} className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-12">
         {/* Background gradient animation */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-100 via-white to-cyan-100 opacity-50" />
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-100 via-white to-cyan-100 dark:from-blue-900/20 dark:via-gray-900 dark:to-cyan-900/20 opacity-50 transition-colors duration-500" />
 
         {/* Floating shapes */}
-        <div className="absolute top-20 left-20 w-32 h-32 bg-blue-200 rounded-full blur-3xl opacity-30 floating-shape" />
-        <div className="absolute bottom-20 right-20 w-40 h-40 bg-cyan-200 rounded-full blur-3xl opacity-30 floating-shape" />
-        <div className="absolute top-40 right-32 w-24 h-24 bg-blue-300 rounded-full blur-2xl opacity-20 floating-shape" />
+        <div className="absolute top-20 left-20 w-32 h-32 bg-blue-200 dark:bg-blue-600/30 rounded-full blur-3xl opacity-30 floating-shape transition-colors duration-500" />
+        <div className="absolute bottom-20 right-20 w-40 h-40 bg-cyan-200 dark:bg-cyan-600/30 rounded-full blur-3xl opacity-30 floating-shape transition-colors duration-500" />
+        <div className="absolute top-40 right-32 w-24 h-24 bg-blue-300 dark:bg-blue-500/20 rounded-full blur-2xl opacity-20 floating-shape transition-colors duration-500" />
 
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
-          <h1 className="contact-hero-title text-7xl md:text-8xl font-bold text-gray-900 mb-6 leading-tight">
+          <h1 className="contact-hero-title text-7xl md:text-8xl font-bold text-gray-900 dark:text-white mb-6 leading-tight transition-colors duration-500">
             Contact Optique
           </h1>
-          <p className="contact-hero-subtitle text-2xl md:text-3xl text-gray-600 mb-12 max-w-3xl mx-auto leading-relaxed">
+          <p className="contact-hero-subtitle text-2xl md:text-3xl text-gray-600 dark:text-gray-400 mb-12 max-w-3xl mx-auto leading-relaxed transition-colors duration-500">
             We're here to help you see the world clearly.
           </p>
 
@@ -306,18 +404,51 @@ const Contact = () => {
       </section>
 
       {/* Contact Information Section */}
-      <section ref={contactInfoRef} className="contact-info-section py-24 px-6">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-5xl font-bold text-center text-gray-900 mb-16">Get in Touch</h2>
+      <section ref={contactInfoRef} className="contact-info-section py-24 px-6 relative overflow-hidden">
+        {/* Subtle background element */}
+        <div className="absolute top-0 right-0 w-1/3 h-full bg-blue-50/50 dark:bg-blue-900/10 -skew-x-12 transform origin-top-right -z-10 transition-colors duration-500" />
+        
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-4 tracking-tight transition-colors duration-500">Direct Channels</h2>
+            <div className="w-24 h-1.5 bg-gradient-to-r from-blue-600 to-cyan-600 mx-auto rounded-full" />
+          </div>
+
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {contactInfo.map((info, index) => (
-              <div key={index} className="contact-card group">
-                <div className="bg-white/80 backdrop-blur-md rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border border-white/50">
-                  <div className="text-blue-600 mb-4">
+              <div 
+                key={index} 
+                className="contact-card group"
+                onMouseEnter={(e) => handleCardHover(e, true)}
+                onMouseLeave={(e) => handleCardHover(e, false)}
+              >
+                <div className="relative bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800 rounded-[2.5rem] p-10 shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.2)] overflow-hidden h-full flex flex-col items-center text-center transition-all duration-500">
+                  {/* Decorative corner element */}
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-50 to-transparent dark:from-blue-900/20 rounded-bl-[5rem] -mr-8 -mt-8 transition-transform group-hover:scale-150 duration-700" />
+                  
+                  <div className="card-icon-container relative mb-8 p-6 bg-blue-50 dark:bg-blue-900/30 rounded-3xl text-blue-600 dark:text-blue-400 transition-all duration-500">
                     {info.icon}
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-3">{info.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">{info.content}</p>
+                  
+                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4 tracking-tight transition-colors duration-500">{info.title}</h3>
+                  
+                  <div className="mt-auto">
+                    {info.link ? (
+                      <a 
+                        href={info.link} 
+                        target={info.title === "Address" ? "_blank" : "_self"} 
+                        rel="noreferrer" 
+                        className="text-lg text-gray-600 dark:text-gray-400 leading-relaxed hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+                      >
+                        {info.content}
+                      </a>
+                    ) : (
+                      <p className="text-lg text-gray-600 dark:text-gray-400 leading-relaxed font-medium transition-colors duration-500">{info.content}</p>
+                    )}
+                  </div>
+
+                  {/* Bottom indicator */}
+                  <div className="bottom-indicator absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-1 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-full mb-6" />
                 </div>
               </div>
             ))}
@@ -326,38 +457,38 @@ const Contact = () => {
       </section>
 
       {/* Contact Form Section */}
-      <section ref={formRef} className="contact-form-section py-24 px-6 bg-white/30 backdrop-blur-sm">
+      <section ref={formRef} className="contact-form-section py-24 px-6 bg-white/30 dark:bg-gray-900/30 backdrop-blur-sm transition-colors duration-500">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-5xl font-bold text-center text-gray-900 mb-16">Send Us a Message</h2>
+          <h2 className="text-5xl font-bold text-center text-gray-900 dark:text-white mb-16 transition-colors duration-500">Send Us a Message</h2>
 
           {isSubmitted ? (
-            <div className="bg-green-50 border-2 border-green-200 rounded-3xl p-12 text-center">
-              <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-4" />
-              <h3 className="text-2xl font-bold text-green-800 mb-2">Message Sent Successfully!</h3>
-              <p className="text-green-600">We'll get back to you within 24 hours.</p>
+            <div className="bg-green-50 dark:bg-green-900/20 border-2 border-green-200 dark:border-green-800 rounded-3xl p-12 text-center transition-colors duration-500">
+              <CheckCircle className="w-16 h-16 text-green-600 dark:text-green-400 mx-auto mb-4" />
+              <h3 className="text-2xl font-bold text-green-800 dark:text-green-200 mb-2">Message Sent Successfully!</h3>
+              <p className="text-green-600 dark:text-green-400">We'll get back to you within 24 hours.</p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="bg-white/80 backdrop-blur-md rounded-3xl p-12 shadow-xl border border-white/50">
+            <form onSubmit={handleSubmit} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-3xl p-12 shadow-xl border border-white/50 dark:border-gray-700 transition-all duration-500">
               <div className="grid md:grid-cols-2 gap-8 mb-8">
                 <div className="form-field">
-                  <label className="block text-gray-700 font-semibold mb-3">Full Name</label>
+                  <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3 transition-colors duration-500">Full Name</label>
                   <input
                     type="text"
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleInputChange}
-                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-blue-500 focus:outline-none transition-colors bg-white/50"
+                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 dark:border-gray-700 focus:border-blue-500 focus:outline-none transition-colors bg-white/50 dark:bg-gray-900/50 dark:text-white"
                     required
                   />
                 </div>
                 <div className="form-field">
-                  <label className="block text-gray-700 font-semibold mb-3">Email Address</label>
+                  <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3 transition-colors duration-500">Email Address</label>
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-blue-500 focus:outline-none transition-colors bg-white/50"
+                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 dark:border-gray-700 focus:border-blue-500 focus:outline-none transition-colors bg-white/50 dark:bg-gray-900/50 dark:text-white"
                     required
                   />
                 </div>
@@ -365,36 +496,36 @@ const Contact = () => {
 
               <div className="grid md:grid-cols-2 gap-8 mb-8">
                 <div className="form-field">
-                  <label className="block text-gray-700 font-semibold mb-3">Phone Number</label>
+                  <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3 transition-colors duration-500">Phone Number</label>
                   <input
                     type="tel"
                     name="phone"
                     value={formData.phone}
                     onChange={handleInputChange}
-                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-blue-500 focus:outline-none transition-colors bg-white/50"
+                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 dark:border-gray-700 focus:border-blue-500 focus:outline-none transition-colors bg-white/50 dark:bg-gray-900/50 dark:text-white"
                   />
                 </div>
                 <div className="form-field">
-                  <label className="block text-gray-700 font-semibold mb-3">Subject</label>
+                  <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3 transition-colors duration-500">Subject</label>
                   <input
                     type="text"
                     name="subject"
                     value={formData.subject}
                     onChange={handleInputChange}
-                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-blue-500 focus:outline-none transition-colors bg-white/50"
+                    className="w-full px-6 py-4 rounded-2xl border border-gray-200 dark:border-gray-700 focus:border-blue-500 focus:outline-none transition-colors bg-white/50 dark:bg-gray-900/50 dark:text-white"
                     required
                   />
                 </div>
               </div>
 
               <div className="form-field mb-8">
-                <label className="block text-gray-700 font-semibold mb-3">Message</label>
+                <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3 transition-colors duration-500">Message</label>
                 <textarea
                   name="message"
                   value={formData.message}
                   onChange={handleInputChange}
                   rows="6"
-                  className="w-full px-6 py-4 rounded-2xl border border-gray-200 focus:border-blue-500 focus:outline-none transition-colors bg-white/50 resize-none"
+                  className="w-full px-6 py-4 rounded-2xl border border-gray-200 dark:border-gray-700 focus:border-blue-500 focus:outline-none transition-colors bg-white/50 dark:bg-gray-900/50 dark:text-white resize-none"
                   required
                 />
               </div>
@@ -414,15 +545,15 @@ const Contact = () => {
       {/* Map Section */}
       <section ref={mapRef} className="map-section py-24 px-6">
         <div className="max-w-6xl mx-auto text-center">
-          <h2 className="text-5xl font-bold text-gray-900 mb-8">Visit Our Optical Store</h2>
-          <p className="text-xl text-gray-600 mb-12">Find us at our convenient location in the heart of the city</p>
+          <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-8 transition-colors duration-500">Visit Our Optical Store</h2>
+          <p className="text-xl text-gray-600 dark:text-gray-400 mb-12 transition-colors duration-500">Find us at our convenient location in the heart of the city</p>
 
-          <div className="map-container relative rounded-3xl overflow-hidden shadow-2xl">
-            <div className="bg-gradient-to-br from-blue-100 to-cyan-100 h-96 flex items-center justify-center relative">
+          <div className="map-container relative rounded-3xl overflow-hidden shadow-2xl border border-gray-100 dark:border-gray-800 transition-all duration-500">
+            <div className="bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-900/30 dark:to-cyan-900/30 h-96 flex items-center justify-center relative transition-colors duration-500">
               <div className="absolute inset-0 opacity-30">
                 <div className="grid grid-cols-8 gap-4 h-full">
                   {[...Array(32)].map((_, i) => (
-                    <div key={i} className="border border-gray-300/30" />
+                    <div key={i} className="border border-gray-300/30 dark:border-gray-700/30" />
                   ))}
                 </div>
               </div>
@@ -435,9 +566,9 @@ const Contact = () => {
                 </div>
               </div>
 
-              <div className="absolute bottom-8 left-8 bg-white/90 backdrop-blur-md rounded-2xl p-4 shadow-lg">
-                <p className="font-bold text-gray-900">Optique Store</p>
-                <p className="text-gray-600">123 Vision Street</p>
+              <div className="absolute bottom-8 left-8 bg-white/90 dark:bg-gray-800/90 backdrop-blur-md rounded-2xl p-4 shadow-lg transition-colors duration-500">
+                <p className="font-bold text-gray-900 dark:text-white">Optique Store</p>
+                <p className="text-gray-600 dark:text-gray-400">123 Vision Street</p>
               </div>
             </div>
           </div>
@@ -445,22 +576,45 @@ const Contact = () => {
       </section>
 
       {/* Quick Actions Section */}
-      <section ref={quickActionsRef} className="quick-actions-section py-24 px-6 bg-white/30 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-5xl font-bold text-center text-gray-900 mb-16">Quick Actions</h2>
-          <div className="grid md:grid-cols-3 gap-8">
+      <section ref={quickActionsRef} className="quick-actions-section py-24 px-6 bg-gradient-to-b from-transparent via-blue-50/30 dark:via-blue-900/10 to-transparent transition-colors duration-500">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-4 tracking-tight transition-colors duration-500">How Can We Help?</h2>
+            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto transition-colors duration-500">Explore our most popular services for immediate assistance</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-10">
             {quickActions.map((action, index) => (
-              <div key={index} className="action-card group">
-                <div className="bg-white/80 backdrop-blur-md rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border border-white/50">
-                  <div className="text-blue-600 mb-4">
+              <div 
+                key={index} 
+                className="action-card group"
+                onMouseEnter={(e) => handleActionCardHover(e, true)}
+                onMouseLeave={(e) => handleActionCardHover(e, false)}
+              >
+                <div className="relative bg-white/70 dark:bg-gray-900/70 backdrop-blur-xl border border-white dark:border-gray-800 rounded-[3rem] p-12 shadow-[0_25px_60px_rgba(0,0,0,0.03)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.2)] transition-all duration-700 h-full flex flex-col">
+                  {/* Glass highlight */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/40 dark:via-gray-700/20 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 rounded-[3rem]" />
+                  
+                  <div className="action-icon relative mb-10 w-20 h-20 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-3xl flex items-center justify-center text-white shadow-lg transition-all duration-500">
                     {action.icon}
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-3">{action.title}</h3>
-                  <p className="text-gray-600 mb-6 leading-relaxed">{action.description}</p>
-                  <button className={`${action.buttonColor} text-white px-6 py-3 rounded-2xl font-semibold transition-all duration-300 hover:scale-105 flex items-center gap-2 group-hover:shadow-lg`}>
-                    {action.buttonText}
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+
+                  <div className="relative mb-8">
+                    <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-4 tracking-tight transition-colors duration-500">{action.title}</h3>
+                    <p className="text-lg text-gray-600 dark:text-gray-400 leading-relaxed transition-colors duration-500">{action.description}</p>
+                  </div>
+
+                  <div className="relative mt-auto">
+                    <Link 
+                      to={action.link} 
+                      className={`w-full ${action.buttonColor} text-white px-8 py-5 rounded-[1.5rem] font-bold text-lg transition-all duration-500 hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl overflow-hidden relative`}
+                    >
+                      <span className="relative z-10">{action.buttonText}</span>
+                      <ArrowRight className="w-5 h-5 relative z-10 group-hover:translate-x-2 transition-transform duration-500" />
+                      {/* Shine effect */}
+                      <div className="absolute top-0 -left-full w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:left-full transition-all duration-1000 ease-in-out" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
@@ -471,19 +625,19 @@ const Contact = () => {
       {/* Customer Support Section */}
       <section ref={supportRef} className="support-section py-24 px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-5xl font-bold text-gray-900 mb-8">Customer Support</h2>
-          <p className="support-text text-2xl text-gray-600 leading-relaxed mb-12">
+          <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-8 transition-colors duration-500">Customer Support</h2>
+          <p className="support-text text-2xl text-gray-600 dark:text-gray-400 leading-relaxed mb-12 transition-colors duration-500">
             Our team is available to assist you with eyewear selection, eye test appointments, and product inquiries.
           </p>
 
           <div className="grid md:grid-cols-3 gap-8">
             {supportFeatures.map((feature, index) => (
               <div key={index} className="support-icon">
-                <div className="bg-white/80 backdrop-blur-md rounded-2xl p-6 shadow-lg border border-white/50">
-                  <div className="text-blue-600 mb-3 flex justify-center">
+                <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl p-6 shadow-lg border border-white/50 dark:border-gray-700 transition-all duration-500">
+                  <div className="text-blue-600 dark:text-blue-400 mb-3 flex justify-center">
                     {feature.icon}
                   </div>
-                  <p className="font-semibold text-gray-900">{feature.title}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white transition-colors duration-500">{feature.title}</p>
                 </div>
               </div>
             ))}
@@ -497,83 +651,18 @@ const Contact = () => {
           <div className="bg-gradient-to-br from-blue-600 to-cyan-600 rounded-3xl p-16 text-center shadow-2xl">
             <h2 className="cta-contact-content text-5xl font-bold text-white mb-8">Ready to Improve Your Vision?</h2>
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
-              <button className="cta-contact-btn bg-white text-blue-600 px-8 py-4 rounded-2xl font-bold text-lg hover:shadow-xl transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2">
+              <Link to="/shop" className="cta-contact-btn bg-white text-blue-600 px-8 py-4 rounded-2xl font-bold text-lg hover:shadow-xl transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2">
                 <ShoppingBag className="w-5 h-5" />
                 Shop Glasses
-              </button>
-              <button className="cta-contact-btn bg-transparent border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-blue-600 transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2">
+              </Link>
+              <Link to="/appointments" className="cta-contact-btn bg-transparent border-2 border-white text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-blue-600 transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2">
                 <Eye className="w-5 h-5" />
                 Book Eye Test
-              </button>
+              </Link>
             </div>
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white py-16 px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-5 gap-8 mb-12">
-            <div>
-              <h3 className="text-xl font-bold mb-4">Shop</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li><a href="#" className="hover:text-white transition-colors">Men's Glasses</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Women's Glasses</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Sunglasses</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Contact Lenses</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold mb-4">Eye Tests</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li><a href="#" className="hover:text-white transition-colors">Book Appointment</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Eye Test Info</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Pricing</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Insurance</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold mb-4">Services</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li><a href="#" className="hover:text-white transition-colors">Virtual Try-On</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Home Delivery</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Repairs</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Adjustments</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold mb-4">Company</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li><a href="#" className="hover:text-white transition-colors">About Us</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Contact</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Careers</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Press</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold mb-4">Follow Us</h3>
-              <div className="flex gap-4">
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  <Facebook className="w-5 h-5" />
-                </a>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  <Twitter className="w-5 h-5" />
-                </a>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  <Instagram className="w-5 h-5" />
-                </a>
-                <a href="#" className="text-gray-400 hover:text-white transition-colors">
-                  <Linkedin className="w-5 h-5" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-800 pt-8 text-center">
-            <p className="text-gray-400">© 2024 Optique. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };
