@@ -29,6 +29,7 @@ class User extends Authenticatable
         'address',
         'role',
         'status',
+        'photo',
     ];
     /**
      * The attributes that should be hidden for serialization.

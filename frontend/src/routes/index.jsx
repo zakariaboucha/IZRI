@@ -43,6 +43,7 @@ import EyeTests from "../pages/Public/EyeTests.jsx";
 import OffersPage from "../pages/Public/Offers.jsx";
 import AdminOffers from "../pages/admin/AdminOffers.jsx";
 import AdminProductAttributes from "../pages/admin/AdminProductAttributes.jsx";
+import NotFound from "../pages/User/NotFound.jsx";
 
 export const router = createBrowserRouter([
     {
@@ -91,13 +92,17 @@ export const router = createBrowserRouter([
             {
                 path: "/offers",
                 element: <OffersPage />
-            },
-            {
-                path: "*",
-                element: <h1>Page not found</h1>
             }
         ]
     },
+    {
+        path: "/order/:id",
+        element: <OrderDetails />
+    },
+    {
+        path: "*",
+        element: <NotFound />
+    },  
     {
         path: "/oauth-success",
         element: <OAuthSuccess />

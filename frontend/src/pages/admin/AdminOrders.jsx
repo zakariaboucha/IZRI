@@ -4,8 +4,10 @@ import toast from "react-hot-toast";
 import OrderDetailsModal from "../../components/admin/OrderDetailsModal";
 import LoadingOverlay from "../../components/common/LoadingOverlay";
 import gsap from "gsap";
+import { useNavigate } from "react-router-dom";
 
 export default function AdminOrders() {
+  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -411,7 +413,7 @@ export default function AdminOrders() {
                         )}
                         <div className="w-px h-5 bg-gray-200 dark:bg-gray-700 mx-1 my-auto"></div>
                         <button
-                          onClick={() => setSelectedOrder(order)}
+                          onClick={() => navigate(`/order/${order.id}`)}
                           className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-[#1C1F26] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded shadow-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                         >
                           View

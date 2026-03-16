@@ -37,6 +37,7 @@ export default function EditProductModal({ product, closeModal, refresh, categor
     templeLength: product.temple_length || "",
     frameMaterialId: product.frame_material_id || "",
     lensMaterialId: product.lens_material_id || "",
+    frameTypeId: product.frame_type_id || "",
     featured: product.featured === 1 || product.featured === true,
     image: null,
     imagePreview: product.image ? (product.image.startsWith('http') ? product.image : `/storage/${product.image}`) : null
@@ -57,7 +58,8 @@ export default function EditProductModal({ product, closeModal, refresh, categor
     frameSizes: [],
     frameMaterials: [],
     lensMaterials: [],
-    lensTypes: []
+    lensTypes: [],
+    frameTypes: []
   });
 
   useEffect(() => {
@@ -71,19 +73,21 @@ export default function EditProductModal({ product, closeModal, refresh, categor
 
     const fetchOptions = async () => {
       try {
-        const [fc, fs, fm, lm, lt] = await Promise.all([
+        const [fc, fs, fm, lm, lt, ft] = await Promise.all([
           BackAxios.get('/api/admin/attributes/frame-colors'),
           BackAxios.get('/api/admin/attributes/frame-sizes'),
           BackAxios.get('/api/admin/attributes/frame-materials'),
           BackAxios.get('/api/admin/attributes/lens-materials'),
-          BackAxios.get('/api/admin/attributes/lens-types')
+          BackAxios.get('/api/admin/attributes/lens-types'),
+          BackAxios.get('/api/admin/attributes/frame-types')
         ]);
         setOptions({
           frameColors: fc.data,
           frameSizes: fs.data,
           frameMaterials: fm.data,
           lensMaterials: lm.data,
-          lensTypes: lt.data
+          lensTypes: lt.data,
+          frameTypes: ft.data
         });
       } catch (err) {
         toast.error("Failed to load attributes");
@@ -267,6 +271,18 @@ export default function EditProductModal({ product, closeModal, refresh, categor
                       >
                         <option value="">Select Category</option>
                         {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1">Frame Type</span>
+                      <select
+                        name="frameTypeId"
+                        value={formData.frameTypeId}
+                        onChange={handleInputChange}
+                        className="mt-1 w-full px-4 py-3 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all text-sm outline-none"
+                      >
+                        <option value="">Select Frame Type</option>
+                        {options.frameTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                       </select>
                     </label>
                   </div>

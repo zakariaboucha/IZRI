@@ -51,8 +51,9 @@ export const CartProvider = ({ children }) => {
 
     const count = cartItems.reduce((total, item) => total + item.quantity, 0);
     const total = cartItems.reduce((total, item) => {
-      const price = item.discountPrice || item.price;
-      return total + (price * item.quantity);
+      const basePrice = parseFloat(item.discountPrice || item.price) || 0;
+      const extraPrice = parseFloat(item.lens_extra_price) || 0;
+      return total + ((basePrice + extraPrice) * item.quantity);
     }, 0);
 
     setCartCount(count);
@@ -99,99 +100,144 @@ export const CartProvider = ({ children }) => {
   };
 
   // Add item to cart
-  const addToCart = async (product, quantity = 1) => {
+  const addToCart = async (product, quantity = 1, options = {}) => {
     if (user) {
       try {
         // User is authenticated, add to database
-        await addToUserCart(product.id, quantity);
+        await addToUserCart(product.id, quantity, options);
         // Refresh cart from database
         const userCart = await getUserCart();
         setCartItems(userCart.items || []);
       } catch (error) {
         console.error('Error adding to cart:', error);
         // Fallback to local state
-        addToCartLocal(product, quantity);
+        addToCartLocal(product, quantity, options);
       }
     } else {
       // Guest user, add to localStorage
-      addToCartLocal(product, quantity);
+      addToCartLocal(product, quantity, options);
     }
   };
 
   // Local cart addition
-  const addToCartLocal = (product, quantity) => {
+  const addToCartLocal = (product, quantity, options = {}) => {
     setCartItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === product.id);
+      const existingItem = prevItems.find(item => 
+        item.id === product.id && 
+        item.color === options.color && 
+        item.size === options.size && 
+        item.lens_type === options.lens_type
+      );
       
       if (existingItem) {
-        // Item already exists, update quantity
+        // Item already exists with same options, update quantity
         return prevItems.map(item =>
-          item.id === product.id
+          (item.id === product.id && 
+           item.color === options.color && 
+           item.size === options.size && 
+           item.lens_type === options.lens_type)
             ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       } else {
-        // Add new item
-        return [...prevItems, { ...product, quantity }];
+        // Add new item with options
+        return [...prevItems, { 
+          ...product, 
+          quantity,
+          color: options.color,
+          size: options.size,
+          lens_type: options.lens_type,
+          lens_extra_price: options.lens_extra_price || 0
+        }];
       }
     });
   };
 
   // Remove item from cart
-  const removeFromCart = async (productId) => {
+  const removeFromCart = async (item) => {
     if (user) {
       try {
-        // User is authenticated, remove from database
-        await removeFromUserCart(productId);
-        // Refresh cart from database
+        // User is authenticated, remove from database using cart_item_id
+        // Fallback to item.id if cart_item_id is not yet available
+        const idToDelete = item.cart_item_id || item.id;
+        await removeFromUserCart(idToDelete);
+        // Refresh cart from database to stay in sync
         const userCart = await getUserCart();
         setCartItems(userCart.items || []);
       } catch (error) {
         console.error('Error removing from cart:', error);
         // Fallback to local state
-        removeFromCartLocal(productId);
+        removeFromCartLocal(item);
       }
     } else {
       // Guest user, remove from localStorage
-      removeFromCartLocal(productId);
+      removeFromCartLocal(item);
     }
   };
 
   // Local cart removal
-  const removeFromCartLocal = (productId) => {
-    setCartItems(prevItems => prevItems.filter(item => item.id !== productId));
+  const removeFromCartLocal = (itemToRemove) => {
+    setCartItems(prevItems => prevItems.filter(item => {
+      // If we have cart_item_ids, use them
+      if (item.cart_item_id && itemToRemove.cart_item_id) {
+        return item.cart_item_id !== itemToRemove.cart_item_id;
+      }
+      
+      // Otherwise use product ID and options
+      return !(
+        item.id === itemToRemove.id &&
+        item.color === itemToRemove.color &&
+        item.size === itemToRemove.size &&
+        item.lens_type === itemToRemove.lens_type
+      );
+    }));
   };
 
   // Update item quantity
-  const updateQuantity = async (productId, quantity) => {
+  const updateQuantity = async (item, quantity) => {
     if (quantity < 1) return;
     
     if (user) {
       try {
-        // User is authenticated, update in database
-        await updateCartItemQuantity(productId, quantity);
+        // User is authenticated, update in database using cart_item_id
+        // Fallback to item.id if cart_item_id is not yet available
+        const idToUpdate = item.cart_item_id || item.id;
+        await updateCartItemQuantity(idToUpdate, quantity);
         // Refresh cart from database
         const userCart = await getUserCart();
         setCartItems(userCart.items || []);
       } catch (error) {
         console.error('Error updating cart quantity:', error);
         // Fallback to local state
-        updateQuantityLocal(productId, quantity);
+        updateQuantityLocal(item, quantity);
       }
     } else {
       // Guest user, update in localStorage
-      updateQuantityLocal(productId, quantity);
+      updateQuantityLocal(item, quantity);
     }
   };
 
   // Local quantity update
-  const updateQuantityLocal = (productId, quantity) => {
+  const updateQuantityLocal = (itemToUpdate, quantity) => {
     setCartItems(prevItems =>
-      prevItems.map(item =>
-        item.id === productId
-          ? { ...item, quantity }
-          : item
-      )
+      prevItems.map(item => {
+        // If we have cart_item_ids, use them
+        if (item.cart_item_id && itemToUpdate.cart_item_id) {
+          return item.cart_item_id === itemToUpdate.cart_item_id
+            ? { ...item, quantity }
+            : item;
+        }
+
+        // Otherwise use product ID and options
+        const isMatch = (
+          item.id === itemToUpdate.id &&
+          item.color === itemToUpdate.color &&
+          item.size === itemToUpdate.size &&
+          item.lens_type === itemToUpdate.lens_type
+        );
+
+        return isMatch ? { ...item, quantity } : item;
+      })
     );
   };
 

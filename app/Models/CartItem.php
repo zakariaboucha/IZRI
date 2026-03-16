@@ -14,6 +14,10 @@ class CartItem extends Model
         'cart_id',
         'product_id',
         'quantity',
+        'color',
+        'size',
+        'lens_type',
+        'lens_extra_price',
     ];
 
     public function cart(): BelongsTo

@@ -24,6 +24,8 @@ class ProductAttributeController extends Controller
                 return new LensMaterial();
             case 'lens-types':
                 return new LensType();
+            case 'frame-types':
+                return new \App\Models\FrameType();
             default:
                 return null;
         }

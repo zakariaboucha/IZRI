@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'framer-motion';
 import {
   Eye,
   Award,
@@ -36,54 +37,6 @@ const About = () => {
   const ctaRef = useRef(null);
 
   useEffect(() => {
-    // Hero animations
-    gsap.fromTo('.hero-title',
-      { opacity: 0, y: -50 },
-      { opacity: 1, y: 0, duration: 1, ease: 'power3.out' }
-    );
-
-    gsap.fromTo('.hero-subtitle',
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 1, delay: 0.3, ease: 'power3.out' }
-    );
-
-    gsap.fromTo('.floating-glasses',
-      { opacity: 0, scale: 0.8, rotation: -10 },
-      {
-        opacity: 1,
-        scale: 1,
-        rotation: 0,
-        duration: 1.2,
-        delay: 0.5,
-        ease: 'back.out(1.7)'
-      }
-    );
-
-    // Continuous floating animation
-    gsap.to('.floating-glasses', {
-      y: -20,
-      duration: 3,
-      repeat: -1,
-      yoyo: true,
-      ease: 'power1.inOut'
-    });
-
-    // Story section animations
-    ScrollTrigger.create({
-      trigger: '.story-section',
-      start: 'top 70%',
-      onEnter: () => {
-        gsap.fromTo('.story-image',
-          { opacity: 0, x: -100 },
-          { opacity: 1, x: 0, duration: 1, ease: 'power3.out' }
-        );
-        gsap.fromTo('.story-text',
-          { opacity: 0, x: 100 },
-          { opacity: 1, x: 0, duration: 1, delay: 0.3, ease: 'power3.out' }
-        );
-      }
-    });
-
     // Mission section animations
     ScrollTrigger.create({
       trigger: '.mission-section',
@@ -224,54 +177,36 @@ const About = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-cyan-50 dark:from-gray-900 dark:via-gray-950 dark:to-black transition-colors duration-500">
-      {/* Hero Section */}
-      <section ref={heroRef} className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-20">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 via-transparent to-cyan-600/10 dark:from-blue-900/20 dark:via-transparent dark:to-cyan-900/20 transition-colors duration-500" />
-        
-        {/* Animated background shapes */}
-        <div className="absolute top-20 left-10 w-64 h-64 bg-blue-400 dark:bg-blue-600/20 rounded-full blur-3xl opacity-20 animate-pulse transition-colors duration-500" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-cyan-400 dark:bg-cyan-600/20 rounded-full blur-3xl opacity-20 animate-pulse delay-1000 transition-colors duration-500" />
-        
-        <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
-          <h1 className="hero-title text-7xl md:text-9xl font-bold text-gray-900 dark:text-white mb-8 tracking-tight transition-colors duration-500">
-            About <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-600">Optique</span>
-          </h1>
-          <p className="hero-subtitle text-2xl md:text-3xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto leading-relaxed font-light transition-colors duration-500">
-            Crafting the future of vision with style, luxury, and precision.
-          </p>
 
-          {/* 3D Glasses Model */}
-          <div className="floating-glasses relative w-64 h-32 mx-auto">
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-3xl opacity-80 transform rotate-3" />
-            <div className="absolute inset-2 bg-white rounded-2xl flex items-center justify-center">
-              <Eye className="w-16 h-16 text-blue-600" />
-            </div>
-            <div className="absolute -left-8 -right-8 top-1/2 -translate-y-1/2 h-2 bg-gradient-to-r from-blue-600 to-cyan-600 rounded-full" />
-          </div>
+
+      {/* Who We Are (New Hero) Section */}
+      <section ref={storyRef} className="story-section relative min-h-screen flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="/about/abouthero.jpg" 
+            alt="Who We Are Background" 
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-black/50 dark:bg-black/70" />
         </div>
-      </section>
 
-      {/* Our Story Section */}
-      <section ref={storyRef} className="story-section py-24 px-6 bg-white dark:bg-gray-950 transition-colors duration-500">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <div className="story-image">
-              <div className="relative">
-                <img
-                  src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&h=400&fit=crop"
-                  alt="Optical Store"
-                  className="rounded-3xl shadow-2xl w-full"
-                />
-                <div className="absolute -bottom-6 -right-6 w-32 h-32 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl opacity-20 blur-2xl" />
-              </div>
-            </div>
-            <div className="story-text">
-              <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-6 transition-colors duration-500">Who We Are</h2>
-              <p className="text-xl text-gray-600 dark:text-gray-400 leading-relaxed mb-6 transition-colors duration-500">
-                “We are an Optique store specializing in stylish and luxury eyewear, aiming to provide the highest quality and clear vision for every customer.”
-              </p>
-            </div>
-          </div>
+        <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
+          <motion.h1 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-7xl md:text-9xl font-bold text-white mb-8 tracking-tight"
+          >
+            Who <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">We Are</span>
+          </motion.h1>
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="text-2xl md:text-3xl text-white/90 max-w-3xl mx-auto leading-relaxed font-light"
+          >
+            “We are an Optique store specializing in stylish and luxury eyewear, aiming to provide the highest quality and clear vision for every customer.”
+          </motion.p>
         </div>
       </section>
 
@@ -374,9 +309,9 @@ const About = () => {
             <div className="relative">
               <div className="bg-gradient-to-tr from-white/10 to-white/5 p-4 rounded-[3rem] backdrop-blur-sm border border-white/20 shadow-2xl transition-all duration-500">
                 <img
-                  src="https://images.unsplash.com/photo-1576091160550-217359f4ecf8?w=800&h=600&fit=crop"
-                  alt="Optical Lab"
-                  className="rounded-[2.5rem] shadow-inner"
+                  src="/about/advenced.jpg"
+                  alt="Modern Eyewear Display"
+                  className="rounded-[2.5rem] shadow-inner filter brightness-95 w-full h-[400px] object-cover"
                 />
               </div>
               {/* Floating badges */}

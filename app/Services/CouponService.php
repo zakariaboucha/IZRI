@@ -8,9 +8,41 @@ use Exception;
 
 class CouponService
 {
-    public function validateCoupon(string $code, float $total, int $userId): array
+    public function validateCoupon(string $code, float $total, ?int $userId = null): array
     {
-        $coupon = Coupon::where('code', strtoupper($code))->first();
+        $code = strtoupper($code);
+
+        if (str_starts_with($code, 'WELCOME-')) {
+            $subscriber = \App\Models\NewsletterSubscriber::where('coupon_code', $code)->first();
+            
+            if (!$subscriber) {
+                throw new Exception('Coupon code not found.');
+            }
+            if ($subscriber->used) {
+                throw new Exception('This welcome coupon has already been used.');
+            }
+
+            $discount = $total * 0.10;
+            
+            $dummyCoupon = new Coupon([
+                'code' => $code,
+                'type' => 'percentage',
+                'value' => 10
+            ]);
+            $dummyCoupon->id = null; // Important so it assigns null to coupon_id in orders
+
+            return [
+                'valid' => true,
+                'coupon' => $dummyCoupon,
+                'discount' => $discount,
+                'new_total' => $total - $discount,
+                'message' => 'Welcome coupon applied successfully!',
+                'is_welcome' => true,
+                'subscriber' => $subscriber
+            ];
+        }
+
+        $coupon = Coupon::where('code', $code)->first();
 
         if (!$coupon) {
             throw new Exception('Coupon code not found.');
@@ -25,7 +57,7 @@ class CouponService
             }
         }
 
-        if (!$coupon->canBeUsedByUser($userId)) {
+        if ($userId && !$coupon->canBeUsedByUser($userId)) {
             throw new Exception('You have already used this coupon.');
         }
 
@@ -41,7 +73,7 @@ class CouponService
         ];
     }
 
-    public function applyCoupon(string $code, float $total, int $userId): array
+    public function applyCoupon(string $code, float $total, ?int $userId = null): array
     {
         $validation = $this->validateCoupon($code, $total, $userId);
 
@@ -49,14 +81,29 @@ class CouponService
             throw new Exception($validation['message']);
         }
 
+        if (isset($validation['is_welcome']) && $validation['is_welcome']) {
+            $subscriber = $validation['subscriber'];
+            $subscriber->update(['used' => true]);
+            
+            return [
+                'success' => true,
+                'coupon' => $validation['coupon'],
+                'discount' => $validation['discount'],
+                'new_total' => $validation['new_total'],
+                'message' => $validation['message']
+            ];
+        }
+
         $coupon = $validation['coupon'];
         $discount = $validation['discount'];
         $newTotal = $validation['new_total'];
 
-        CouponUser::create([
-            'coupon_id' => $coupon->id,
-            'user_id' => $userId,
-        ]);
+        if ($userId) {
+            CouponUser::create([
+                'coupon_id' => $coupon->id,
+                'user_id' => $userId,
+            ]);
+        }
 
         $coupon->incrementUsage();
 

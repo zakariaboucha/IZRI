@@ -8,6 +8,34 @@ use App\Mail\TestEmail;
 
 class AdminSettingsController extends Controller
 {
+    public function publicSettings()
+    {
+        try {
+            $dbSettings = \App\Models\Setting::first();
+
+            return response()->json([
+                'site' => [
+                    'name' => isset($dbSettings->site_name) ? $dbSettings->site_name : config('app.name', 'IZRIACT'),
+                    'email' => isset($dbSettings->email) ? $dbSettings->email : config('mail.from.address', 'contact@izriact.com'),
+                    'phone' => isset($dbSettings->phone) ? $dbSettings->phone : '+212 600-000-000',
+                    'address' => isset($dbSettings->address) ? $dbSettings->address : '60 Rue KHALID IBN ELOUALID, Nador, Morocco',
+                    'description' => isset($dbSettings->description) ? $dbSettings->description : 'Professional e-commerce platform'
+                ],
+                'social' => [
+                    'facebook' => isset($dbSettings->facebook_url) ? $dbSettings->facebook_url : '',
+                    'instagram' => isset($dbSettings->instagram_url) ? $dbSettings->instagram_url : '',
+                    'twitter' => isset($dbSettings->twitter_url) ? $dbSettings->twitter_url : '',
+                    'linkedin' => isset($dbSettings->linkedin_url) ? $dbSettings->linkedin_url : ''
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Failed to fetch public settings',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
     public function index()
     {
         try {
@@ -15,13 +43,15 @@ class AdminSettingsController extends Controller
                 return response()->json(['error' => 'Unauthorized'], 403);
             }
 
+            $dbSettings = \App\Models\Setting::first();
+
             $settings = [
                 'site' => [
-                    'name' => config('app.name', 'IZRIACT'),
-                    'email' => config('mail.from.address', 'contact@izriact.com'),
-                    'phone' => '+212 600-000-000',
-                    'address' => 'Casablanca, Morocco',
-                    'description' => 'Professional e-commerce platform'
+                    'name' => isset($dbSettings->site_name) ? $dbSettings->site_name : config('app.name', 'IZRIACT'),
+                    'email' => isset($dbSettings->email) ? $dbSettings->email : config('mail.from.address', 'contact@izriact.com'),
+                    'phone' => isset($dbSettings->phone) ? $dbSettings->phone : '+212 600-000-000',
+                    'address' => isset($dbSettings->address) ? $dbSettings->address : '60 Rue KHALID IBN ELOUALID, Nador, Morocco',
+                    'description' => isset($dbSettings->description) ? $dbSettings->description : 'Professional e-commerce platform'
                 ],
                 'smtp' => [
                     'host' => config('mail.mailers.smtp.host', 'smtp.gmail.com'),
@@ -39,10 +69,10 @@ class AdminSettingsController extends Controller
                     'free_shipping_threshold' => '500'
                 ],
                 'social' => [
-                    'facebook' => '',
-                    'instagram' => '',
-                    'twitter' => '',
-                    'linkedin' => ''
+                    'facebook' => isset($dbSettings->facebook_url) ? $dbSettings->facebook_url : '',
+                    'instagram' => isset($dbSettings->instagram_url) ? $dbSettings->instagram_url : '',
+                    'twitter' => isset($dbSettings->twitter_url) ? $dbSettings->twitter_url : '',
+                    'linkedin' => isset($dbSettings->linkedin_url) ? $dbSettings->linkedin_url : ''
                 ],
                 'features' => [
                     'maintenance_mode' => false,
@@ -116,6 +146,21 @@ class AdminSettingsController extends Controller
                 'backup.frequency' => 'required|in:hourly,daily,weekly,monthly',
                 'backup.retention_days' => 'required|integer|min:1|max:365'
             ]);
+
+            // Update database settings
+            $dbSettings = \App\Models\Setting::first() ?? new \App\Models\Setting();
+            $dbSettings->fill([
+                'site_name' => $validated['site']['name'],
+                'email' => $validated['site']['email'],
+                'phone' => $validated['site']['phone'],
+                'address' => $validated['site']['address'],
+                'description' => $validated['site']['description'],
+                'facebook_url' => $validated['social']['facebook'] ?? null,
+                'instagram_url' => $validated['social']['instagram'] ?? null,
+                'twitter_url' => $validated['social']['twitter'] ?? null,
+                'linkedin_url' => $validated['social']['linkedin'] ?? null,
+            ]);
+            $dbSettings->save();
 
             // Update .env file (simplified approach)
             $this->updateEnvironmentFile($validated);

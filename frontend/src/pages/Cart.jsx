@@ -120,20 +120,19 @@ const Cart = () => {
   };
 
   // Quantity management
-  const handleUpdateQuantity = (id, newQuantity) => {
+  const handleUpdateQuantity = (item, newQuantity) => {
     if (newQuantity < 1) return;
 
-    updateQuantity(id, newQuantity);
+    updateQuantity(item, newQuantity);
 
-    const item = cartItems.find(item => item.id === id);
-    if (item && newQuantity > item.stock) {
+    if (newQuantity > item.stock) {
       triggerNotification(`Only ${item.stock} items available in stock`, 'warning');
     }
   };
 
   // Remove item from cart
-  const handleRemoveItem = (id) => {
-    removeFromCart(id);
+  const handleRemoveItem = (item) => {
+    removeFromCart(item);
     triggerNotification('Item removed from cart', 'success');
   };
 
@@ -152,9 +151,9 @@ const Cart = () => {
   };
 
   // Move to wishlist
-  const moveToWishlist = (id) => {
-    toggleWishlist(id);
-    handleRemoveItem(id);
+  const moveToWishlist = (item) => {
+    toggleWishlist(item.id);
+    handleRemoveItem(item);
   };
 
   // Checkout handling
@@ -261,7 +260,7 @@ const Cart = () => {
                   Looks like you haven't added any glasses to your cart yet
                 </p>
                 <button
-                  onClick={() => navigate('/products')}
+                  onClick={() => navigate('/shop')}
                   className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
                 >
                   Continue Shopping
@@ -269,6 +268,7 @@ const Cart = () => {
               </div>
             ) : (
               cartItems.map((item) => {
+                const itemUniqueKey = item.cart_item_id || `${item.id}-${item.color}-${item.size}-${item.lens_type}`;
                 const isInWishlist = wishlist.includes(item.id);
                 const isOutOfStock = item.stock === 0;
                 const hasDiscount = item.discountPrice && Number(item.discountPrice) < Number(item.price);
@@ -276,7 +276,7 @@ const Cart = () => {
 
                 return (
                   <div
-                    key={item.id}
+                    key={itemUniqueKey}
                     className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow"
                   >
                     <div className="flex gap-4">
@@ -301,24 +301,41 @@ const Cart = () => {
                             <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
                               {item.name}
                             </h3>
-                            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-2">
+                            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-2">
                               <span>{item.gender}</span>
                               <span>•</span>
                               <span>{item.frameType}</span>
+                              {item.color && (
+                                <>
+                                  <span>•</span>
+                                  <span className="capitalize">{item.color}</span>
+                                </>
+                              )}
+                              {item.size && (
+                                <>
+                                  <span>•</span>
+                                  <span>Size: {item.size}</span>
+                                </>
+                              )}
                             </div>
+                            {item.lens_type && (
+                              <div className="text-xs text-blue-600 dark:text-blue-400 mb-2 font-medium">
+                                Lens: {item.lens_type} {parseFloat(item.lens_extra_price) > 0 && `(+$${parseFloat(item.lens_extra_price).toFixed(2)})`}
+                              </div>
+                            )}
                             <div className="flex items-center gap-2 mb-3">
                               {hasDiscount ? (
                                 <>
                                   <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                                    ${currentPrice.toFixed(2)}
+                                    ${(currentPrice + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)}
                                   </span>
                                   <span className="text-sm text-gray-400 line-through">
-                                    ${item.price.toFixed(2)}
+                                    ${(item.price + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)}
                                   </span>
                                 </>
                               ) : (
                                 <span className="text-lg font-bold text-gray-900 dark:text-white">
-                                  ${currentPrice.toFixed(2)}
+                                  ${(currentPrice + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)}
                                 </span>
                               )}
                             </div>
@@ -336,7 +353,7 @@ const Cart = () => {
                               <Heart size={18} fill={isInWishlist ? 'currentColor' : 'none'} />
                             </button>
                             <button
-                              onClick={() => handleRemoveItem(item.id)}
+                              onClick={() => handleRemoveItem(item)}
                               className="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-red-100 hover:text-red-600 transition-colors dark:bg-gray-700 dark:text-gray-400 dark:hover:bg-red-900 dark:hover:text-red-400"
                             >
                               <Trash2 size={18} />
@@ -350,7 +367,7 @@ const Cart = () => {
                             <span className="text-sm text-gray-600 dark:text-gray-400">Quantity:</span>
                             <div className="flex items-center gap-2">
                               <button
-                                onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
+                                onClick={() => handleUpdateQuantity(item, item.quantity - 1)}
                                 disabled={item.quantity <= 1}
                                 className="p-1 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:hover:bg-gray-600"
                               >
@@ -360,7 +377,7 @@ const Cart = () => {
                                 {item.quantity}
                               </span>
                               <button
-                                onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
+                                onClick={() => handleUpdateQuantity(item, item.quantity + 1)}
                                 disabled={isOutOfStock}
                                 className="p-1 rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:hover:bg-gray-600"
                               >
@@ -371,7 +388,7 @@ const Cart = () => {
 
                           <div className="text-right">
                             <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                              ${(currentPrice * item.quantity).toFixed(2)}
+                              ${((currentPrice + (parseFloat(item.lens_extra_price) || 0)) * item.quantity).toFixed(2)}
                             </div>
                             <div className={`text-xs ${isOutOfStock ? 'text-red-500' :
                               item.stock <= 5 ? 'text-orange-500' : 'text-green-500'
@@ -385,7 +402,7 @@ const Cart = () => {
                         {/* Move to Wishlist Button */}
                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
                           <button
-                            onClick={() => moveToWishlist(item.id)}
+                            onClick={() => moveToWishlist(item)}
                             className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                           >
                             Move to wishlist

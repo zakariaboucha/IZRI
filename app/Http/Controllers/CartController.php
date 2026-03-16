@@ -20,6 +20,7 @@ class CartController extends Controller
             'items' => $cart->items()->with('product')->get()->map(function ($item) {
                 return [
                     'id' => $item->product->id,
+                    'cart_item_id' => $item->id,
                     'name' => $item->product->name,
                     'price' => $item->product->price,
                     'discountPrice' => $item->product->discount_price,
@@ -30,6 +31,10 @@ class CartController extends Controller
                     'gender' => $item->product->gender,
                     'frameType' => $item->product->frame_type,
                     'category' => $item->product->category,
+                    'color' => $item->color,
+                    'size' => $item->size,
+                    'lens_type' => $item->lens_type,
+                    'lens_extra_price' => $item->lens_extra_price,
                 ];
             })
         ]);
@@ -40,7 +45,11 @@ class CartController extends Controller
     {
         $request->validate([
             'product_id' => 'required|exists:products,id',
-            'quantity' => 'required|integer|min:1'
+            'quantity' => 'required|integer|min:1',
+            'color' => 'nullable|string',
+            'size' => 'nullable|string',
+            'lens_type' => 'nullable|string',
+            'lens_extra_price' => 'nullable|numeric'
         ]);
 
         $user = Auth::user();
@@ -55,10 +64,15 @@ class CartController extends Controller
 
         $cart = $user->cart ?? $user->cart()->create();
         
-        $existingItem = $cart->items()->where('product_id', $request->product_id)->first();
+        $existingItem = $cart->items()
+            ->where('product_id', $request->product_id)
+            ->where('color', $request->color)
+            ->where('size', $request->size)
+            ->where('lens_type', $request->lens_type)
+            ->first();
 
         if ($existingItem) {
-            // Update quantity if item exists
+            // Update quantity if item exists with same options
             $newQuantity = $existingItem->quantity + $request->quantity;
             
             if ($product->stock < $newQuantity) {
@@ -72,7 +86,11 @@ class CartController extends Controller
             // Create new cart item
             $cart->items()->create([
                 'product_id' => $request->product_id,
-                'quantity' => $request->quantity
+                'quantity' => $request->quantity,
+                'color' => $request->color,
+                'size' => $request->size,
+                'lens_type' => $request->lens_type,
+                'lens_extra_price' => $request->lens_extra_price ?? 0
             ]);
         }
 
@@ -82,7 +100,7 @@ class CartController extends Controller
     }
 
     // Update item quantity
-    public function updateItem(Request $request, $productId)
+    public function updateItem(Request $request, $cartItemId)
     {
         $request->validate([
             'quantity' => 'required|integer|min:1'
@@ -97,7 +115,7 @@ class CartController extends Controller
             ], 404);
         }
 
-        $cartItem = $cart->items()->where('product_id', $productId)->first();
+        $cartItem = $cart->items()->where('id', $cartItemId)->first();
 
         if (!$cartItem) {
             return response()->json([
@@ -105,9 +123,7 @@ class CartController extends Controller
             ], 404);
         }
 
-        $product = Product::findOrFail($productId);
-
-        if ($product->stock < $request->quantity) {
+        if ($cartItem->product->stock < $request->quantity) {
             return response()->json([
                 'message' => 'Not enough stock available'
             ], 400);
@@ -121,7 +137,7 @@ class CartController extends Controller
     }
 
     // Remove item from cart
-    public function removeItem($productId)
+    public function removeItem($cartItemId)
     {
         $user = Auth::user();
         $cart = $user->cart;
@@ -132,7 +148,7 @@ class CartController extends Controller
             ], 404);
         }
 
-        $cartItem = $cart->items()->where('product_id', $productId)->first();
+        $cartItem = $cart->items()->where('id', $cartItemId)->first();
 
         if (!$cartItem) {
             return response()->json([
@@ -168,7 +184,11 @@ class CartController extends Controller
         $request->validate([
             'items' => 'required|array',
             'items.*.id' => 'required|exists:products,id',
-            'items.*.quantity' => 'required|integer|min:1'
+            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.color' => 'nullable|string',
+            'items.*.size' => 'nullable|string',
+            'items.*.lens_type' => 'nullable|string',
+            'items.*.lens_extra_price' => 'nullable|numeric'
         ]);
 
         $user = Auth::user();
@@ -182,7 +202,12 @@ class CartController extends Controller
                 continue; // Skip items with insufficient stock
             }
 
-            $existingItem = $cart->items()->where('product_id', $guestItem['id'])->first();
+            $existingItem = $cart->items()
+                ->where('product_id', $guestItem['id'])
+                ->where('color', $guestItem['color'] ?? null)
+                ->where('size', $guestItem['size'] ?? null)
+                ->where('lens_type', $guestItem['lens_type'] ?? null)
+                ->first();
 
             if ($existingItem) {
                 // Merge quantities
@@ -195,7 +220,11 @@ class CartController extends Controller
                 // Add new item
                 $cart->items()->create([
                     'product_id' => $guestItem['id'],
-                    'quantity' => $guestItem['quantity']
+                    'quantity' => $guestItem['quantity'],
+                    'color' => $guestItem['color'] ?? null,
+                    'size' => $guestItem['size'] ?? null,
+                    'lens_type' => $guestItem['lens_type'] ?? null,
+                    'lens_extra_price' => $guestItem['lens_extra_price'] ?? 0
                 ]);
             }
         }
@@ -205,6 +234,7 @@ class CartController extends Controller
             'items' => $cart->items()->with('product')->get()->map(function ($item) {
                 return [
                     'id' => $item->product->id,
+                    'cart_item_id' => $item->id,
                     'name' => $item->product->name,
                     'price' => $item->product->price,
                     'discountPrice' => $item->product->discount_price,
@@ -215,6 +245,10 @@ class CartController extends Controller
                     'gender' => $item->product->gender,
                     'frameType' => $item->product->frame_type,
                     'category' => $item->product->category,
+                    'color' => $item->color,
+                    'size' => $item->size,
+                    'lens_type' => $item->lens_type,
+                    'lens_extra_price' => $item->lens_extra_price,
                 ];
             })
         ]);

@@ -93,18 +93,62 @@ const ProductDetails = () => {
             reviews: response.product.reviews_count || 0,
             stock: parseInt(response.product.stock) || 0,
             gender: response.product.gender || 'Unisex',
-            description: response.product.description || 'Experience ultimate clarity and premium design. These glasses combine advanced optical engineering with a lightweight frame, perfect for both everyday wear and professional settings.'
+            description: response.product.description || 'Experience ultimate clarity and premium design. These glasses combine advanced optical engineering with a lightweight frame, perfect for both everyday wear and professional settings.',
+            frameMaterial: response.product.frame_material?.name,
+            lensMaterial: response.product.lens_material?.name,
+            frameWidth: response.product.frame_width,
+            bridgeWidth: response.product.bridge_width,
+            templeLength: response.product.temple_length,
+            colors: response.product.frame_colors?.length > 0 
+              ? response.product.frame_colors.map(c => {
+                  return { 
+                    name: c.name, 
+                    hex: c.hex_code || '#000000' 
+                  };
+                })
+              : [{ name: 'Black', hex: '#000000' }],
+            availableSizes: response.product.frame_sizes?.length > 0 
+              ? response.product.frame_sizes.map(s => s.name.toLowerCase())
+              : ['medium'],
+            lensTypes: response.product.lens_types?.length > 0 
+              ? response.product.lens_types.map(lt => ({ name: lt.name, price: parseFloat(lt.pivot?.price) || 0 }))
+              : [{ name: 'Standard', price: 0 }],
           };
 
           setProduct(transformedProduct);
+          if (transformedProduct.colors.length > 0) {
+            setSelectedColor(transformedProduct.colors[0].name);
+          }
+
+          if (transformedProduct.lensTypes.length > 0) {
+            setSelectedLens(transformedProduct.lensTypes[0].name);
+          }
+
+          const sizeMapping = {
+            'small': 'Small (50-18-135)',
+            'medium': 'Medium (52-18-140)',
+            'large': 'Large (54-18-145)'
+          };
+
+          if (transformedProduct.availableSizes.length > 0) {
+            // Pick the first available size from the database that we have a label for
+            const firstSize = transformedProduct.availableSizes.find(s => sizeMapping[s]);
+            if (firstSize) {
+              setSelectedSize(sizeMapping[firstSize]);
+            } else {
+              setSelectedSize(sizeMapping['medium']);
+            }
+          } else {
+            setSelectedSize(sizeMapping['medium']);
+          }
         } else {
           toast.error('Product not found');
-          navigate('/products');
+          navigate('/shop');
         }
       } catch (error) {
         console.error('Error fetching product:', error);
         toast.error('Failed to load product');
-        navigate('/products');
+        navigate('/shop');
       } finally {
         setLoading(false);
       }
@@ -209,10 +253,35 @@ const ProductDetails = () => {
       return;
     }
     try {
-      await addToCart(product, quantity);
+      const options = {
+        color: selectedColor,
+        size: selectedSize.split(' ')[0], // Pass 'Small', 'Medium', or 'Large'
+        lens_type: selectedLens,
+        lens_extra_price: lensExtraPrice
+      };
+      await addToCart(product, quantity, options);
       toast.success(`${product.name} added to bag.`);
     } catch (error) {
       toast.error('Failed to add to cart');
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (!product || product.stock === 0) {
+      toast.error('Product is out of stock');
+      return;
+    }
+    try {
+      const options = {
+        color: selectedColor,
+        size: selectedSize.split(' ')[0],
+        lens_type: selectedLens,
+        lens_extra_price: lensExtraPrice
+      };
+      await addToCart(product, quantity, options);
+      navigate('/checkout');
+    } catch (error) {
+      toast.error('Failed to process Buy Now');
     }
   };
 
@@ -238,15 +307,19 @@ const ProductDetails = () => {
       ? (reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length).toFixed(1)
       : product.rating;
 
-  const colors = [
-    { name: 'Black', hex: '#111111' },
-    { name: 'Tortoise', hex: '#5D4037' },
-    { name: 'Crystal Clear', hex: '#F5F5F5' },
-    { name: 'Gold', hex: '#FFC107' }
+  const colors = product?.colors || [
+    { name: 'Black', hex: '#000000' }
   ];
 
-  const lensTypes = ['Standard Anti-Reflective', 'Blue Light Blocking (+$40)', 'Transitions Light Intelligent (+$120)'];
-  const sizes = ['Small (50-18-135)', 'Medium (52-18-140)', 'Large (54-18-145)'];
+  const lensTypes = product?.lensTypes || [{ name: 'Standard', price: 0 }];
+  const selectedLensData = lensTypes.find(lt => lt.name === selectedLens) || { price: 0 };
+  const lensExtraPrice = selectedLensData.price;
+  const availableSizes = product?.availableSizes || [];
+  const sizes = [
+    { id: 'small', label: 'Small', full: 'Small (50-18-135)' },
+    { id: 'medium', label: 'Medium', full: 'Medium (52-18-140)' },
+    { id: 'large', label: 'Large', full: 'Large (54-18-145)' }
+  ];
 
   const faqs = [
     { q: "What lenses are included?", a: "Our frames come with premium single-vision polycarbonate lenses featuring standard anti-reflective, scratch-resistant, and 100% UV protection coatings for free." },
@@ -255,12 +328,12 @@ const ProductDetails = () => {
   ];
 
   const specs = [
-    { label: 'Frame Material', value: 'Aerospace-grade Titanium & Italian Acetate' },
-    { label: 'Lens Material', value: 'High-index Polycarbonate' },
-    { label: 'Weight', value: '14 grams (Ultra-lightweight)' },
-    { label: 'Frame Width', value: '138 mm' },
-    { label: 'Bridge Width', value: '18 mm' },
-    { label: 'Temple Length', value: '140 mm' },
+    { label: 'Frame Material', value: product.frameMaterial || 'Aerospace-grade Titanium' },
+    { label: 'Lens Material', value: product.lensMaterial || 'High-index Polycarbonate' },
+    { label: 'Gender', value: product.gender || 'Unisex' },
+    { label: 'Frame Width', value: product.frameWidth ? `${product.frameWidth} mm` : '138 mm' },
+    { label: 'Bridge Width', value: product.bridgeWidth ? `${product.bridgeWidth} mm` : '18 mm' },
+    { label: 'Temple Length', value: product.templeLength ? `${product.templeLength} mm` : '140 mm' },
   ];
 
   return (
@@ -271,9 +344,9 @@ const ProductDetails = () => {
 
         {/* Breadcrumb */}
         <nav className="flex items-center space-x-2 text-xs font-semibold tracking-wider uppercase text-gray-500 mb-8">
-          <button onClick={() => navigate('/products')} className="hover:text-black dark:hover:text-white transition-colors">Optical</button>
+          <button onClick={() => navigate('/shop')} className="hover:text-black dark:hover:text-white transition-colors">Optical</button>
           <span>/</span>
-          <button onClick={() => navigate('/products')} className="hover:text-black dark:hover:text-white transition-colors">{product.category}</button>
+          <button onClick={() => navigate('/shop')} className="hover:text-black dark:hover:text-white transition-colors">{product.category}</button>
           <span>/</span>
           <span className="text-black dark:text-white">{product.name}</span>
         </nav>
@@ -366,7 +439,7 @@ const ProductDetails = () => {
             </div>
 
             <div className="text-4xl font-bold tracking-tight mb-10">
-              ${(parseFloat(hasDiscount ? product.discountPrice : product.price) || 0).toFixed(2)}
+              ${( (parseFloat(hasDiscount ? product.discountPrice : product.price) || 0) + lensExtraPrice ).toFixed(2)}
               {hasDiscount && (
                 <span className="ml-4 text-2xl text-gray-400 line-through font-medium">
                   ${(parseFloat(product.price) || 0).toFixed(2)}
@@ -389,6 +462,7 @@ const ProductDetails = () => {
                     <button
                       key={color.name}
                       onClick={() => setSelectedColor(color.name)}
+                      title={color.name}
                       className={`relative w-12 h-12 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${selectedColor === color.name ? 'ring-2 ring-offset-2 ring-black dark:ring-white dark:ring-offset-black' : 'ring-1 ring-gray-200 dark:ring-gray-700'
                         }`}
                     >
@@ -404,15 +478,22 @@ const ProductDetails = () => {
                 <div className="space-y-3">
                   {lensTypes.map((lens) => (
                     <button
-                      key={lens}
-                      onClick={() => setSelectedLens(lens)}
-                      className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-300 flex justify-between items-center ${selectedLens === lens
+                      key={lens.name}
+                      onClick={() => setSelectedLens(lens.name)}
+                      className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-300 flex justify-between items-center ${selectedLens === lens.name
                         ? 'border-black dark:border-white bg-black/5 dark:bg-white/10'
                         : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
                         }`}
                     >
-                      <span className="font-medium">{lens}</span>
-                      {selectedLens === lens && <Check size={20} />}
+                      <div className="flex flex-col">
+                        <span className="font-medium">{lens.name}</span>
+                        {lens.price > 0 && (
+                          <span className="text-sm text-blue-600 dark:text-blue-400">
+                            +${lens.price.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                      {selectedLens === lens.name && <Check size={20} />}
                     </button>
                   ))}
                 </div>
@@ -425,18 +506,27 @@ const ProductDetails = () => {
                   <button className="text-sm font-medium text-blue-600 dark:text-blue-400 underline underline-offset-4">Size Guide</button>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
-                  {sizes.map((size) => (
-                    <button
-                      key={size}
-                      onClick={() => setSelectedSize(size)}
-                      className={`py-3 text-sm font-semibold rounded-xl border-2 transition-all text-center ${selectedSize === size
-                        ? 'border-black dark:border-white bg-black text-white dark:bg-white dark:text-black'
-                        : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'
+                  {sizes.map((size) => {
+                    const isAvailable = availableSizes.includes(size.id);
+                    const isSelected = selectedSize === size.full;
+
+                    return (
+                      <button
+                        key={size.id}
+                        onClick={() => isAvailable && setSelectedSize(size.full)}
+                        disabled={!isAvailable}
+                        className={`py-3 text-sm font-semibold rounded-xl border-2 transition-all text-center ${
+                          isSelected
+                            ? 'border-black dark:border-white bg-black text-white dark:bg-white dark:text-black shadow-lg'
+                            : !isAvailable
+                            ? 'border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 text-gray-400 dark:text-gray-600 cursor-not-allowed opacity-50'
+                            : 'border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600'
                         }`}
-                    >
-                      {size.split(' ')[0]}
-                    </button>
-                  ))}
+                      >
+                        {size.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -468,9 +558,12 @@ const ProductDetails = () => {
                   <Heart size={24} fill={isWishlisted ? 'currentColor' : 'none'} />
                 </button>
               </div>
-              <button className="w-full h-16 rounded-2xl font-bold text-lg border-2 border-transparent bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-lg">
-                Buy Now
-              </button>
+                <button 
+                  onClick={handleBuyNow}
+                  className="w-full h-16 rounded-2xl font-bold text-lg border-2 border-transparent bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-lg"
+                >
+                  Shop Now
+                </button>
             </div>
 
             <div className="mt-8 flex flex-col gap-3 p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
@@ -770,50 +863,6 @@ const ProductDetails = () => {
         </div>
       </section>
 
-      {/* 🔟 MINIMAL FOOTER */}
-      <footer className="bg-[#FBFBFD] dark:bg-[#000000] border-t border-gray-200 dark:border-gray-900 pt-16 pb-8">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-16">
-            <div className="col-span-2 lg:col-span-2">
-              <h2 className="text-2xl font-bold tracking-tight mb-4 text-black dark:text-white">Optique.</h2>
-              <p className="text-gray-500 max-w-sm mb-6 font-medium">
-                Premium vision products designed for the modern lifestyle.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4 uppercase text-xs tracking-widest text-gray-900 dark:text-gray-100">Shop</h4>
-              <ul className="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-medium">
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Eyeglasses</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Sunglasses</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Lenses</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4 uppercase text-xs tracking-widest text-gray-900 dark:text-gray-100">Services</h4>
-              <ul className="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-medium">
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Eye Tests</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Appointments</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Repairs</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4 uppercase text-xs tracking-widest text-gray-900 dark:text-gray-100">Support</h4>
-              <ul className="space-y-3 text-sm text-gray-500 dark:text-gray-400 font-medium">
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Contact Us</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">FAQ</a></li>
-                <li><a href="#" className="hover:text-black dark:hover:text-white transition-colors">Returns</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-gray-200 dark:border-gray-900 pt-8 flex flex-col md:flex-row items-center justify-between text-xs font-semibold text-gray-400">
-            <p>© {new Date().getFullYear()} Optique Inc. All rights reserved.</p>
-            <div className="flex gap-6 mt-4 md:mt-0">
-              <a href="#" className="hover:text-black dark:hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-black dark:hover:text-white transition-colors">Terms of Service</a>
-            </div>
-          </div>
-        </div>
-      </footer>
 
       {/* 9️⃣ STICKY ADD TO CART BAR */}
       <motion.div
@@ -833,7 +882,7 @@ const ProductDetails = () => {
           </div>
           <div className="flex items-center gap-6 flex-shrink-0">
             <div className="text-2xl font-bold hidden sm:block">
-              ${(parseFloat(hasDiscount ? product.discountPrice : product.price) || 0).toFixed(2)}
+              ${((parseFloat(hasDiscount ? product.discountPrice : product.price) || 0) + lensExtraPrice).toFixed(2)}
             </div>
             <button
               onClick={handleAddToCart}

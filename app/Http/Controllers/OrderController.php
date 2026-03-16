@@ -35,7 +35,17 @@ class OrderController extends Controller
             'products' => 'required|array|min:1',
             'products.*.id' => 'required|exists:products,id',
             'products.*.quantity' => 'required|integer|min:1',
-            'coupon_code' => 'nullable|string'
+            'products.*.color' => 'nullable|string',
+            'products.*.size' => 'nullable|string',
+            'products.*.lens_type' => 'nullable|string',
+            'products.*.lens_extra_price' => 'nullable|numeric',
+            'coupon_code' => 'nullable|string',
+            'name' => 'required|string',
+            'email' => 'required|email',
+            'phone' => 'required|string',
+            'address' => 'required|string',
+            'city' => 'required|string',
+            'order_notes' => 'nullable|string'
         ]);
 
         return DB::transaction(function () use ($validated, $request) {
@@ -45,6 +55,12 @@ class OrderController extends Controller
 
             $order = Order::create([
                 'user_id' => $request->user()->id,
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'address' => $validated['address'],
+                'city' => $validated['city'],
+                'order_notes' => $validated['order_notes'] ?? null,
                 'sub_total' => 0,
                 'discount' => 0,
                 'total_price' => 0,
@@ -58,13 +74,19 @@ class OrderController extends Controller
                     abort(400, "Insufficient stock for {$product->name}");
                 }
 
-                $subtotal = $product->price * $item['quantity'];
-                $subTotal += $subtotal;
+                $lensExtra = isset($item['lens_extra_price']) ? floatval($item['lens_extra_price']) : 0;
+                $unitPrice = floatval($product->price) + $lensExtra;
+                $itemSubtotal = $unitPrice * $item['quantity'];
+                $subTotal += $itemSubtotal;
 
                 $order->orderItems()->create([
                     'product_id' => $product->id,
                     'quantity' => $item['quantity'],
-                    'price' => $product->price
+                    'price' => $product->price,
+                    'color' => $item['color'] ?? null,
+                    'size' => $item['size'] ?? null,
+                    'lens_type' => $item['lens_type'] ?? null,
+                    'lens_extra_price' => $lensExtra
                 ]);
 
                 $product->decrement('stock', $item['quantity']);
@@ -117,20 +139,32 @@ class OrderController extends Controller
             'name' => 'required|string',
             'email' => 'required|email',
             'phone' => 'required|string',
+            'address' => 'required|string',
+            'city' => 'required|string',
+            'order_notes' => 'nullable|string',
             'products' => 'required|array|min:1',
             'products.*.id' => 'required|exists:products,id',
-            'products.*.quantity' => 'required|integer|min:1'
+            'products.*.quantity' => 'required|integer|min:1',
+            'products.*.color' => 'nullable|string',
+            'products.*.size' => 'nullable|string',
+            'products.*.lens_type' => 'nullable|string',
+            'products.*.lens_extra_price' => 'nullable|numeric',
+            'coupon_code' => 'nullable|string'
         ]);
 
         return DB::transaction(function () use ($validated) {
 
-            $total = 0;
+            $subTotal = 0;
+            $discount = 0;
 
             $order = Order::create([
                 'user_id' => null,
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'],
+                'address' => $validated['address'],
+                'city' => $validated['city'],
+                'order_notes' => $validated['order_notes'] ?? null,
                 'total_price' => 0,
                 'status' => 'pending'
             ]);
@@ -142,13 +176,19 @@ class OrderController extends Controller
                     abort(400, "Insufficient stock for {$product->name}");
                 }
 
-                $subtotal = $product->price * $item['quantity'];
-                $total += $subtotal;
+                $lensExtra = isset($item['lens_extra_price']) ? floatval($item['lens_extra_price']) : 0;
+                $unitPrice = floatval($product->price) + $lensExtra;
+                $itemSubtotal = $unitPrice * $item['quantity'];
+                $subTotal += $itemSubtotal;
 
                 $order->orderItems()->create([
                     'product_id' => $product->id,
                     'quantity' => $item['quantity'],
-                    'price' => $product->price
+                    'price' => $product->price,
+                    'color' => $item['color'] ?? null,
+                    'size' => $item['size'] ?? null,
+                    'lens_type' => $item['lens_type'] ?? null,
+                    'lens_extra_price' => $lensExtra
                 ]);
 
                 $product->decrement('stock', $item['quantity']);
@@ -157,7 +197,7 @@ class OrderController extends Controller
                 $product->checkStockLevel();
             }
 
-            $order->update(['total_price' => $total]);
+            $order->update(['total_price' => $subTotal, 'sub_total' => $subTotal]);
 
             return response()->json([
                 'success' => true,
@@ -181,10 +221,22 @@ class OrderController extends Controller
     public function show(Request $request, $id)
     {
         $order = Order::with('orderItems.product')->findOrFail($id);
+        $user = \Illuminate\Support\Facades\Auth::guard('sanctum')->user();
 
-        if ($order->user_id && $order->user_id !== $request->user()->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        // If order belongs to a user
+        if ($order->user_id) {
+            // Must be authenticated to see a private order
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized. Please login.'], 401);
+            }
+            // Must be the owner or an admin
+            if ($user->role !== 'admin' && $order->user_id !== $user->id) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
         }
+
+        // Guest orders (null user_id) are accessible without personal auth 
+        // in this implementation, though usually would require email verification.
 
         return response()->json(['success' => true, 'order' => $order]);
     }

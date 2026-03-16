@@ -12,51 +12,80 @@ import {
     ChevronRight,
     ArrowLeft,
     ChevronLeft,
-    CalendarCheck2
+    CalendarCheck2,
+    Award,
+    Search,
+    Microscope
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/userContext';
 import appointmentService from '../../services/appointmentService';
 import { toast } from 'react-toastify';
+import { useDarkMode } from '../../context/DarkModeContext';
 
 const TESTS = [
     {
+        id: 'Normal Appointment',
+        name: 'Normal Appointment',
+        description: 'General eye checkup or routine follow-up consultation.',
+        duration: '40 mins',
+        icon: CalendarCheck2,
+        color: 'from-gray-500/20 to-gray-600/5'
+    },
+    {
         id: 'Vision Test',
         name: 'Vision Test',
-        description: 'Comprehensive assessment of visual acuity and prescription needs.',
+        description: 'Comprehensive assessment of visual acuity and field testing.',
         duration: '30 mins',
         icon: Eye,
         color: 'from-blue-500/20 to-blue-600/5'
     },
     {
-        id: 'Eye Health Check',
-        name: 'Eye Health Check',
-        description: 'In-depth examination of eye health, checking for conditions like glaucoma.',
+        id: 'Prescription Test',
+        name: 'Prescription Test',
+        description: 'Accurate prescription determination for optimal vision.',
         duration: '45 mins',
-        icon: Stethoscope,
-        color: 'from-emerald-500/20 to-emerald-600/5'
+        icon: Glasses,
+        color: 'from-purple-500/20 to-purple-600/5'
     },
     {
-        id: 'Contact Lens Test',
-        name: 'Contact Lens Test',
-        description: 'Specialized fitting and evaluation for contact lens wearers.',
-        duration: '40 mins',
-        icon: Glasses,
-        color: 'from-violet-500/20 to-violet-600/5'
+        id: 'Eye Health Check',
+        name: 'Eye Health Check',
+        description: 'Thorough examination of eye health and conditions.',
+        duration: '60 mins',
+        icon: Microscope,
+        color: 'from-emerald-500/20 to-emerald-600/5'
     },
     {
         id: 'Digital Eye Strain Test',
         name: 'Digital Eye Strain Test',
-        description: 'Assessment tailored for heavy screen users to prevent fatigue.',
+        description: 'Assessment for digital device-related eye strain.',
         duration: '30 mins',
         icon: Monitor,
         color: 'from-cyan-500/20 to-cyan-600/5'
+    },
+    {
+        id: 'Contact Lens fitting',
+        name: 'Contact Lens fitting',
+        description: 'Professional contact lens consultation and fitting.',
+        duration: '45 mins',
+        icon: Search,
+        color: 'from-violet-500/20 to-violet-600/5'
+    },
+    {
+        id: 'Advanced Screening',
+        name: 'Advanced Screening',
+        description: 'Specialized screening for eye diseases.',
+        duration: '60 mins',
+        icon: Award,
+        color: 'from-teal-500/20 to-teal-600/5'
     }
 ];
 
 const TIME_SLOTS = ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];
 
 const Appointments = () => {
+    const { isDarkMode } = useDarkMode();
     const { user } = useAuth();
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
@@ -287,20 +316,20 @@ const Appointments = () => {
                         }}
                         className={`relative p-6 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden group
                             ${isSelected
-                                ? 'border-primary-500 bg-primary-500/5 shadow-[0_0_20px_rgba(59,130,246,0.15)] scale-[1.02]'
-                                : 'border-gray-200/20 bg-white/5 hover:border-primary-500/50 hover:bg-white/10'
+                                ? 'border-primary-500 bg-primary-500/10 dark:bg-primary-500/20 shadow-[0_0_20px_rgba(59,130,246,0.25)] scale-[1.02] z-10'
+                                : 'border-gray-200 dark:border-gray-200/20 bg-white dark:bg-white/5 hover:border-primary-500/50 hover:bg-gray-100 dark:hover:bg-white/10 shadow-sm dark:shadow-none'
                             }`}
                     >
                         {/* Background Gradient */}
                         <div className={`absolute inset-0 bg-gradient-to-br ${test.color} opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${isSelected ? 'opacity-100' : ''}`} />
 
                         <div className="relative z-10 flex items-start gap-4">
-                            <div className={`p-3 rounded-xl transition-colors duration-300 ${isSelected ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/30' : 'bg-gray-100/10 text-gray-300 group-hover:bg-primary-500/20 group-hover:text-primary-400'}`}>
+                            <div className={`p-3 rounded-xl transition-colors duration-300 ${isSelected ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/30' : 'bg-gray-100 dark:bg-gray-100/10 text-gray-400 dark:text-gray-300 group-hover:bg-primary-500/20 group-hover:text-primary-600 dark:group-hover:text-primary-400'}`}>
                                 <Icon size={24} />
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-lg font-semibold text-white mb-1">{test.name}</h3>
-                                <p className="text-sm text-gray-400 mb-4">{test.description}</p>
+                                <h3 className={`text-lg font-semibold mb-1 ${isSelected ? 'text-primary-600 dark:text-white' : 'text-gray-900 dark:text-white'}`}>{test.name}</h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{test.description}</p>
                                 <div className="flex items-center text-xs font-medium text-primary-400 bg-primary-500/10 w-fit px-2.5 py-1 rounded-full">
                                     <Clock size={12} className="mr-1.5" />
                                     {test.duration}
@@ -323,21 +352,21 @@ const Appointments = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="glass-panel p-6 rounded-3xl"
+            className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 p-6 rounded-3xl shadow-xl dark:shadow-none"
         >
             <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-semibold text-white">{currentMonthName} {viewingYear}</h3>
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{currentMonthName} {viewingYear}</h3>
                 <div className="flex gap-2">
                     <button
                         onClick={prevMonth}
                         disabled={viewingMonth === new Date().getMonth() && viewingYear === new Date().getFullYear()}
-                        className={`p-2 rounded-full hover:bg-white/10 text-gray-400 transition-colors ${viewingMonth === new Date().getMonth() && viewingYear === new Date().getFullYear() ? 'opacity-30 cursor-not-allowed' : ''}`}
+                        className={`p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 transition-colors ${viewingMonth === new Date().getMonth() && viewingYear === new Date().getFullYear() ? 'opacity-30 cursor-not-allowed' : ''}`}
                     >
                         <ChevronLeft size={20} />
                     </button>
                     <button
                         onClick={nextMonth}
-                        className="p-2 rounded-full hover:bg-white/10 text-gray-400 transition-colors"
+                        className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 transition-colors"
                     >
                         <ChevronRight size={20} />
                     </button>
@@ -380,8 +409,8 @@ const Appointments = () => {
                                 ${isSelected
                                     ? 'bg-primary-500 text-white shadow-[0_0_15px_rgba(59,130,246,0.4)] scale-105 z-10'
                                     : isToday
-                                        ? 'text-primary-400 bg-primary-500/10 border border-primary-500/20'
-                                        : 'text-gray-300 bg-white/5'
+                                        ? 'text-primary-600 dark:text-primary-400 bg-primary-500/10 border border-primary-500/20'
+                                        : 'text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-white/5'
                                 }
                             `}
                         >
@@ -421,14 +450,14 @@ const Appointments = () => {
                         className={`
                             py-4 px-6 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-2
                             ${isUnavailable
-                                ? 'opacity-40 border-gray-500/20 bg-gray-500/5 cursor-not-allowed hidden md:flex'
+                                ? 'opacity-40 border-gray-200 dark:border-gray-500/20 bg-gray-50 dark:bg-gray-500/5 cursor-not-allowed hidden md:flex'
                                 : isSelected
-                                    ? 'border-primary-500 bg-primary-500/20 text-white shadow-[0_0_20px_rgba(59,130,246,0.2)] scale-105'
-                                    : 'border-white/10 bg-white/5 text-gray-300 hover:border-primary-500/50 hover:bg-white/10'
+                                    ? 'border-primary-500 bg-primary-500/20 text-primary-600 dark:text-white shadow-[0_0_20px_rgba(59,130,246,0.2)] scale-105'
+                                    : 'border-gray-100 dark:border-white/10 bg-white dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:border-primary-500/50 hover:bg-gray-50 dark:hover:bg-white/10 shadow-sm dark:shadow-none'
                             }
                         `}
                     >
-                        <Clock size={20} className={isSelected ? "text-primary-400" : "text-gray-400"} />
+                        <Clock size={20} className={isSelected ? "text-primary-600 dark:text-primary-400" : "text-gray-400"} />
                         <span className="font-semibold text-lg">{time}</span>
                         {isUnavailable ? (
                             <span className="text-xs text-red-400/80">Booked</span>
@@ -454,7 +483,7 @@ const Appointments = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="glass-panel p-8 rounded-3xl space-y-6"
+            className="bg-white dark:bg-gray-800/40 border border-gray-100 dark:border-white/10 p-8 rounded-3xl shadow-xl dark:shadow-none space-y-6"
         >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -468,7 +497,7 @@ const Appointments = () => {
                             name="fullName"
                             value={bookingData.patientDetails.fullName}
                             onChange={handlePatientDetailsChange}
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-colors"
+                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl py-3 pl-11 pr-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary-500 focus:bg-white dark:focus:bg-white/10 transition-colors"
                             placeholder="John Doe"
                         />
                     </div>
@@ -487,7 +516,7 @@ const Appointments = () => {
                             name="email"
                             value={bookingData.patientDetails.email}
                             onChange={handlePatientDetailsChange}
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-colors"
+                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl py-3 pl-11 pr-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary-500 focus:bg-white dark:focus:bg-white/10 transition-colors"
                             placeholder="john@example.com"
                         />
                     </div>
@@ -506,7 +535,7 @@ const Appointments = () => {
                             name="phone"
                             value={bookingData.patientDetails.phone}
                             onChange={handlePatientDetailsChange}
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-11 pr-4 text-white focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-colors"
+                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl py-3 pl-11 pr-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary-500 focus:bg-white dark:focus:bg-white/10 transition-colors"
                             placeholder="+1 (555) 000-0000"
                         />
                     </div>
@@ -518,7 +547,7 @@ const Appointments = () => {
                         name="notes"
                         value={bookingData.patientDetails.notes}
                         onChange={handlePatientDetailsChange}
-                        className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-colors resize-none"
+                        className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl py-3 px-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary-500 focus:bg-white dark:focus:bg-white/10 transition-colors resize-none"
                         placeholder="Any specific concerns or previous conditions?"
                         rows={3}
                     />
@@ -532,54 +561,54 @@ const Appointments = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="glass-panel p-8 rounded-3xl"
+            className="bg-white dark:bg-gray-800/40 border border-gray-100 dark:border-white/10 p-8 rounded-3xl shadow-xl dark:shadow-none"
         >
             <div className="text-center mb-8">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-500/20 text-primary-400 mb-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-500/20 text-primary-600 dark:text-primary-400 mb-4">
                     <CalendarCheck2 size={32} />
                 </div>
-                <h3 className="text-2xl font-bold text-white">Review Registration</h3>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Review Registration</h3>
                 <p className="text-gray-400 mt-2">Almost there! Please verify your appointment details.</p>
             </div>
 
-            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-6">
-                <div className="flex items-center gap-4 pb-6 border-b border-white/10">
+            <div className="bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-2xl p-6 space-y-6">
+                <div className="flex items-center gap-4 pb-6 border-b border-gray-200 dark:border-white/10">
                     <div className="w-12 h-12 rounded-xl bg-primary-500/20 text-primary-400 flex items-center justify-center">
                         {selectedTest && React.createElement(selectedTest.icon, { size: 24 })}
                     </div>
                     <div>
-                        <p className="text-sm text-gray-400 mb-1">Test Type</p>
-                        <p className="font-semibold text-white text-lg">{selectedTest?.name}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Test Type</p>
+                        <p className="font-semibold text-gray-900 dark:text-white text-lg">{selectedTest?.name}</p>
                     </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-6 sm:gap-12 pb-6 border-b border-white/10">
+                <div className="flex flex-col sm:flex-row gap-6 sm:gap-12 pb-6 border-b border-gray-200 dark:border-white/10">
                     <div>
-                        <p className="text-sm text-gray-400 mb-1">Date</p>
-                        <p className="font-semibold text-white flex items-center gap-2">
-                            <CalendarIcon size={16} className="text-primary-400" />
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Date</p>
+                        <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                            <CalendarIcon size={16} className="text-primary-600 dark:text-primary-400" />
                             {bookingData.date ? new Date(bookingData.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                         </p>
                     </div>
                     <div>
-                        <p className="text-sm text-gray-400 mb-1">Time</p>
-                        <p className="font-semibold text-white flex items-center gap-2">
-                            <Clock size={16} className="text-primary-400" />
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Time</p>
+                        <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                            <Clock size={16} className="text-primary-600 dark:text-primary-400" />
                             {bookingData.time}
                         </p>
                     </div>
                     <div>
-                        <p className="text-sm text-gray-400 mb-1">Duration</p>
-                        <p className="font-semibold text-white">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Duration</p>
+                        <p className="font-semibold text-gray-900 dark:text-white">
                             {selectedTest?.duration}
                         </p>
                     </div>
                 </div>
 
                 <div>
-                    <p className="text-sm text-gray-400 mb-1">Patient</p>
-                    <p className="font-semibold text-white">{bookingData.patientDetails.fullName}</p>
-                    <p className="text-sm text-gray-300">{bookingData.patientDetails.email} • {bookingData.patientDetails.phone}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Patient</p>
+                    <p className="font-semibold text-gray-900 dark:text-white">{bookingData.patientDetails.fullName}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">{bookingData.patientDetails.email} • {bookingData.patientDetails.phone}</p>
                 </div>
             </div>
 
@@ -590,7 +619,7 @@ const Appointments = () => {
         <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="glass-panel p-10 rounded-3xl text-center max-w-lg mx-auto mt-12"
+            className="bg-white dark:bg-gray-800/40 border border-gray-100 dark:border-white/10 p-10 rounded-3xl text-center max-w-lg mx-auto shadow-2xl dark:shadow-none mt-12"
         >
             <motion.div
                 initial={{ scale: 0 }}
@@ -603,16 +632,16 @@ const Appointments = () => {
                 <CheckCircle2 size={48} className="relative z-10" />
             </motion.div>
 
-            <h2 className="text-3xl font-bold text-white mb-2">Appointment Confirmed!</h2>
-            <p className="text-gray-400 mb-8">
-                Your appointment for a <span className="text-white font-medium">{selectedTest?.name}</span> has been successfully booked for{' '}
-                <span className="text-white font-medium">{bookingData.date && new Date(bookingData.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at {bookingData.time}</span>.
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Appointment Confirmed!</h2>
+            <p className="text-gray-600 dark:text-gray-400 mb-8">
+                Your appointment for a <span className="text-gray-900 dark:text-white font-medium">{selectedTest?.name}</span> has been successfully booked for{' '}
+                <span className="text-gray-900 dark:text-white font-medium">{bookingData.date && new Date(bookingData.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} at {bookingData.time}</span>.
                 We've sent a confirmation email to {bookingData.patientDetails.email}.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <div className="relative group">
-                    <button className="w-full px-6 py-3 rounded-xl font-medium bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center gap-2">
+                    <button className="w-full px-6 py-3 rounded-xl font-medium bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 text-gray-900 dark:text-white transition-colors flex items-center justify-center gap-2">
                         <CalendarIcon size={18} />
                         Add to Calendar
                     </button>
@@ -652,9 +681,9 @@ const Appointments = () => {
 
     if (isSuccess) {
         return (
-            <div className="min-h-screen pt-28 pb-12 px-4 sm:px-6 lg:px-8 bg-[#0a0f1a] relative overflow-hidden flex items-center justify-center">
+            <div className="min-h-screen pt-28 pb-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-[#0a0f1a] relative overflow-hidden flex items-center justify-center">
                 {/* Background Glows */}
-                <div className="absolute top-[20%] left-[20%] w-96 h-96 bg-primary-500/20 rounded-full blur-[120px] pointer-events-none" />
+                <div className="absolute top-[20%] left-[20%] w-96 h-96 bg-primary-500/10 dark:bg-primary-500/20 rounded-full blur-[120px] pointer-events-none" />
                 <div className="absolute bottom-[20%] right-[20%] w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[150px] pointer-events-none" />
                 {renderSuccess()}
             </div>
@@ -662,9 +691,9 @@ const Appointments = () => {
     }
 
     return (
-        <div className="min-h-screen pt-28 pb-12 px-4 sm:px-6 lg:px-8 bg-[#0a0f1a] relative overflow-hidden">
+        <div className="min-h-screen pt-28 pb-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-[#0a0f1a] relative overflow-hidden transition-colors duration-500">
             {/* Background Effects */}
-            <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary-500/20 rounded-full blur-[120px] pointer-events-none" />
+            <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary-500/10 dark:bg-primary-500/20 rounded-full blur-[120px] pointer-events-none" />
             <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-cyan-500/10 rounded-full blur-[150px] pointer-events-none" />
 
             <div className="max-w-6xl mx-auto relative z-10">
@@ -682,15 +711,15 @@ const Appointments = () => {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight"
+                        className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4 tracking-tight"
                     >
-                        Book Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-cyan-400">Eye Test</span>
+                        Book Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-cyan-500 dark:from-primary-400 dark:to-cyan-400">Eye Test</span>
                     </motion.h1>
                     <motion.p
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.2 }}
-                        className="text-lg text-gray-400"
+                        className="text-lg text-gray-600 dark:text-gray-400"
                     >
                         Schedule your professional eye exam in just a few clicks using our secure platform.
                     </motion.p>
@@ -714,8 +743,8 @@ const Appointments = () => {
                                     <div
                                         key={num}
                                         className={`w-10 h-10 rounded-full flex items-center justify-center font-medium transition-all duration-300 shadow-lg ${step >= num
-                                            ? 'bg-primary-500 text-white shadow-primary-500/30 ring-4 ring-[#0a0f1a]'
-                                            : 'bg-[#1a2235] text-gray-500 border border-white/10 ring-4 ring-[#0a0f1a]'
+                                            ? 'bg-primary-500 text-white shadow-primary-500/30 ring-4 ring-gray-50 dark:ring-[#0a0f1a]'
+                                            : 'bg-white dark:bg-[#1a2235] text-gray-400 dark:text-gray-500 border border-gray-200 dark:border-white/10 ring-4 ring-gray-50 dark:ring-[#0a0f1a]'
                                             }`}
                                     >
                                         {step > num ? <CheckCircle2 size={20} /> : num}
@@ -743,12 +772,12 @@ const Appointments = () => {
                         </div>
 
                         {/* Navigation Buttons */}
-                        <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/10">
+                        <div className="relative z-20 flex items-center justify-between mt-8 pt-6 border-t border-gray-200 dark:border-white/10">
                             <button
                                 onClick={handleBack}
                                 className={`px-5 py-2.5 rounded-xl font-medium transition-colors flex items-center gap-2 ${step === 1
                                     ? 'opacity-0 pointer-events-none'
-                                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5'
                                     }`}
                             >
                                 <ArrowLeft size={18} /> Back
@@ -760,7 +789,7 @@ const Appointments = () => {
                                     disabled={!isStepValid()}
                                     className={`px-8 py-3 rounded-xl font-medium transition-all flex items-center gap-2 ${isStepValid()
                                         ? 'bg-primary-500 hover:bg-primary-600 text-white shadow-lg shadow-primary-500/25 cursor-pointer'
-                                        : 'bg-white/5 text-gray-500 cursor-not-allowed'
+                                        : 'bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed'
                                         }`}
                                 >
                                     Next Step <ChevronRight size={18} />
@@ -784,20 +813,20 @@ const Appointments = () => {
 
                     {/* Right Side Panel - Optional Summary */}
                     <div className="w-full lg:w-80 order-1 lg:order-2 hidden md:block">
-                        <div className="sticky top-28 glass-panel p-6 rounded-3xl">
-                            <h4 className="text-lg font-semibold text-white mb-4 pb-4 border-b border-white/10">Booking Summary</h4>
+                        <div className="sticky top-28 bg-white dark:bg-gray-800/40 border border-gray-100 dark:border-white/10 p-6 rounded-3xl shadow-xl dark:shadow-none">
+                            <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 pb-4 border-b border-gray-100 dark:border-white/10">Booking Summary</h4>
 
                             <div className="space-y-4">
                                 {/* Test Type Box */}
                                 <div>
-                                    <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">Selected Service</p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Selected Service</p>
                                     {selectedTest ? (
-                                        <div className="flex items-start gap-3 bg-white/5 p-3 rounded-xl border border-white/5">
-                                            <div className="p-2 rounded-lg bg-primary-500/20 text-primary-400">
+                                        <div className="flex items-start gap-3 bg-gray-50 dark:bg-white/5 p-3 rounded-xl border border-gray-100 dark:border-white/5">
+                                            <div className="p-2 rounded-lg bg-primary-500/10 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400">
                                                 {React.createElement(selectedTest.icon, { size: 18 })}
                                             </div>
                                             <div>
-                                                <p className="text-sm font-medium text-white">{selectedTest.name}</p>
+                                                <p className="text-sm font-medium text-gray-900 dark:text-white">{selectedTest.name}</p>
                                                 <p className="text-xs text-gray-400">{selectedTest.duration}</p>
                                             </div>
                                         </div>
@@ -810,23 +839,23 @@ const Appointments = () => {
 
                                 {/* Date & Time Box */}
                                 <div className="grid grid-cols-2 gap-3">
-                                    <div className={`p-3 rounded-xl border ${bookingData.date ? 'bg-white/5 border-white/5' : 'border-dashed border-gray-600/50'} transition-colors`}>
-                                        <p className="text-xs text-gray-400 mb-1 flex items-center gap-1"><CalendarIcon size={12} /> Date</p>
-                                        <p className="flex-1 text-sm font-medium text-white break-words">
+                                    <div className={`p-3 rounded-xl border ${bookingData.date ? 'bg-primary-50/50 dark:bg-white/5 border-primary-100 dark:border-white/5' : 'border-dashed border-gray-300 dark:border-gray-600/50 md:border-dashed'} transition-colors`}>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1"><CalendarIcon size={12} /> Date</p>
+                                        <p className="flex-1 text-sm font-medium text-gray-900 dark:text-white break-words">
                                             {bookingData.date ? new Date(bookingData.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '-'}
                                         </p>
                                     </div>
-                                    <div className={`p-3 rounded-xl border ${bookingData.time ? 'bg-white/5 border-white/5' : 'border-dashed border-gray-600/50'} transition-colors`}>
-                                        <p className="text-xs text-gray-400 mb-1 flex items-center gap-1"><Clock size={12} /> Time</p>
-                                        <p className="text-sm font-medium text-white">{bookingData.time || '-'}</p>
+                                    <div className={`p-3 rounded-xl border ${bookingData.time ? 'bg-primary-50/50 dark:bg-white/5 border-primary-100 dark:border-white/5' : 'border-dashed border-gray-300 dark:border-gray-600/50 md:border-dashed'} transition-colors`}>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1"><Clock size={12} /> Time</p>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{bookingData.time || '-'}</p>
                                     </div>
                                 </div>
 
                                 {/* Patient Preview */}
                                 {bookingData.patientDetails.fullName && (
-                                    <div className="bg-white/5 p-3 rounded-xl border border-white/5 mt-2">
-                                        <p className="text-xs text-gray-400 mb-1 flex items-center gap-1"><User size={12} /> Patient</p>
-                                        <p className="text-sm font-medium text-white truncate">{bookingData.patientDetails.fullName}</p>
+                                    <div className="bg-primary-50/50 dark:bg-white/5 p-3 rounded-xl border border-primary-100 dark:border-white/5 mt-2">
+                                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1"><User size={12} /> Patient</p>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">{bookingData.patientDetails.fullName}</p>
                                     </div>
                                 )}
                             </div>

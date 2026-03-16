@@ -24,9 +24,9 @@ class ProductController extends Controller
         }
 
         if ($frameTypes = $request->query('frame_types')) {
-            $types = array_filter(explode(',', $frameTypes));
-            if (!empty($types)) {
-                $query->whereIn('frame_type', $types);
+            $ids = array_filter(explode(',', $frameTypes));
+            if (!empty($ids)) {
+                $query->whereIn('frame_type_id', $ids);
             }
         }
 
@@ -38,19 +38,21 @@ class ProductController extends Controller
         }
 
         if ($colors = $request->query('colors')) {
-            $values = array_filter(explode(',', $colors));
-            if (!empty($values)) {
-                $query->whereIn('color', $values);
+            $ids = array_filter(explode(',', $colors));
+            if (!empty($ids)) {
+                $query->whereHas('frameColors', function($q) use ($ids) {
+                    $q->whereIn('frame_colors.id', $ids);
+                });
             }
         }
 
         // Include category and review aggregates (average rating + count)
         $products = $query
-            ->with(['category', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial'])
+            ->with(['category', 'frameType', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->orderBy('id', 'desc')
-            ->paginate(10);
+            ->paginate(12);
         
         // Add full image URLs to each product
         $products->getCollection()->transform(function ($product) {
@@ -64,7 +66,7 @@ class ProductController extends Controller
     // Show single product
     public function show($id)
     {
-        $product = Product::with(['category', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial'])
+        $product = Product::with(['category', 'frameType', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->findOrFail($id);
@@ -91,6 +93,8 @@ class ProductController extends Controller
             'temple_length'=>'nullable|integer|min:0',
             'lens_material_id'=>'nullable|exists:lens_materials,id',
             'frame_material_id'=>'nullable|exists:frame_materials,id',
+            'gender'=>'nullable|in:Men,Women,Unisex',
+            'frame_type_id'=>'nullable|exists:frame_types,id',
             'frame_colors'=>'nullable|array',
             'frame_colors.*'=>'exists:frame_colors,id',
             'frame_sizes'=>'nullable|array',
@@ -124,7 +128,7 @@ class ProductController extends Controller
             $product->lensTypes()->sync($lensTypesSync);
         }
 
-        $product->load(['category', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial']);
+        $product->load(['category', 'frameType', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial']);
         
         // Add full image URL to response
         $product->image = $product->image ? asset('storage/' . $product->image) : null;
@@ -150,6 +154,8 @@ class ProductController extends Controller
         'temple_length'=>'nullable|integer|min:0',
         'lens_material_id'=>'nullable|exists:lens_materials,id',
         'frame_material_id'=>'nullable|exists:frame_materials,id',
+        'gender'=>'nullable|in:Men,Women,Unisex',
+        'frame_type_id'=>'nullable|exists:frame_types,id',
         'frame_colors'=>'nullable|array',
         'frame_colors.*'=>'exists:frame_colors,id',
         'frame_sizes'=>'nullable|array',
@@ -177,6 +183,8 @@ class ProductController extends Controller
     $product->temple_length = $request->temple_length;
     $product->lens_material_id = $request->lens_material_id;
     $product->frame_material_id = $request->frame_material_id;
+    $product->gender = $request->gender ?? $product->gender;
+    $product->frame_type_id = $request->frame_type_id;
 
     $product->save();
 
@@ -196,7 +204,7 @@ class ProductController extends Controller
         $product->lensTypes()->sync($lensTypesSync);
     }
 
-    $product->load(['category', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial']);
+    $product->load(['category', 'frameType', 'frameColors', 'frameSizes', 'lensTypes', 'frameMaterial', 'lensMaterial']);
 
     // Add full image URL to response
     $product->image = $product->image ? asset('storage/' . $product->image) : null;

@@ -105,9 +105,10 @@ class ProfileController extends Controller
         }
 
         $path = $request->file('photo')->store('profile', 'public');
-
-        $user->photo = $path;
-        $user->save();
+        
+        // Explicitly get the user model to ensure save() works correctly
+        $user = \App\Models\User::find(Auth::id());
+        $user->update(['photo' => $path]);
 
         return response()->json($user, 200);
     }

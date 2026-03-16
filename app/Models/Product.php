@@ -24,6 +24,8 @@ class Product extends Model
         'temple_length',
         'lens_material_id',
         'frame_material_id',
+        'frame_type_id',
+        'gender',
     ];
 
     /**
@@ -52,6 +54,11 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function frameType()
+    {
+        return $this->belongsTo(FrameType::class);
     }
 
     // A product can be in many order items

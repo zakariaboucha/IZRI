@@ -315,7 +315,7 @@ const UserOrders = () => {
                                     {/* Actions */}
                                     <div className="flex flex-col sm:flex-row gap-3">
                                         <button
-                                            onClick={() => setSelectedOrder(order)}
+                                            onClick={() => navigate(`/order/${order.id}`)}
                                             className="px-6 py-3 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-2xl text-sm font-bold transition flex items-center justify-center gap-2 border border-gray-200 dark:border-gray-700"
                                         >
                                             <Eye size={18} />

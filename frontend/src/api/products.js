@@ -26,6 +26,12 @@ export const productsAPI = {
     const response = await BackAxios.get(`/api/products/${id}/related`);
     return response.data;
   },
+
+  // Get dynamic attributes for filters (frame types, colors, etc)
+  getAttributes: async (type) => {
+    const response = await BackAxios.get(`/api/attributes/${type}`);
+    return response.data;
+  },
 };
 
 export default productsAPI;

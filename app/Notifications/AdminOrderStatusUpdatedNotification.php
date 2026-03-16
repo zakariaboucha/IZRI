@@ -47,7 +47,7 @@ class AdminOrderStatusUpdatedNotification extends Notification implements Should
             "title" => "Order " . ucfirst($this->order->status),
             "message" => "Order #{$this->order->id} status updated from '{$this->oldStatus}' to '{$this->order->status}' by {$updateUserName}.",
             "order_id" => $this->order->id,
-            "url" => "/admin/orders", // admin orders link
+            "url" => "/order/{$this->order->id}", // specific order link
             "type" => "admin_order_status"
         ];
     }
@@ -62,7 +62,7 @@ class AdminOrderStatusUpdatedNotification extends Notification implements Should
             "title" => "Order " . ucfirst($this->order->status),
             "message" => "Order #{$this->order->id} status: " . $this->order->status,
             "order_id" => $this->order->id,
-            "url" => "/admin/orders"
+            "url" => "/order/{$this->order->id}"
         ]);
     }
     

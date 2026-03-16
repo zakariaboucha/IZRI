@@ -27,7 +27,7 @@ Route::get('/auth/google/callback', function () {
 
     Auth::login($user);
 
-    return redirect('http://localhost:5173/oauth-success');
+    return redirect('http://localhost:3000/oauth-success');
 });
 
 Route::get('/auth/facebook', function () {
@@ -47,7 +47,7 @@ Route::get('/auth/facebook/callback', function () {
 
     Auth::login($user);
 
-    return redirect('http://localhost:5173/oauth-success');
+    return redirect('http://localhost:3000/oauth-success');
 });
 Route::get('/test-token', function() {
     $user = User::find(1);

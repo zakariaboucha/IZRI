@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import toast from 'react-hot-toast';
+import BackAxios from '../../api/axios';
 import {
   MapPin,
   Phone,
@@ -44,14 +46,58 @@ const Contact = () => {
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [publicSettings, setPublicSettings] = useState(null);
+
+  useEffect(() => {
+    const fetchPublicSettings = async () => {
+      try {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/settings/public`);
+        const data = await response.json();
+        setPublicSettings(data);
+      } catch (error) {
+        console.error("Error fetching public settings:", error);
+      }
+    };
+    fetchPublicSettings();
+  }, []);
 
   useEffect(() => {
     // Hero animations
+    gsap.fromTo(
+  ".map-container",
+  { opacity: 0, scale: 0.9 },
+  {
+    opacity: 1,
+    scale: 1,
+    duration: 1.2,
+    ease: "power3.out",
+    scrollTrigger: {
+      trigger: ".map-section",
+      start: "top 70%",
+    },
+  }
+);
+
+gsap.fromTo(
+  ".map-card",
+  { opacity: 0, y: 50 },
+  {
+    opacity: 1,
+    y: 0,
+    duration: 1,
+    delay: 0.4,
+    ease: "power3.out",
+    scrollTrigger: {
+      trigger: ".map-section",
+      start: "top 70%",
+    },
+  }
+);
     gsap.fromTo('.contact-hero-title',
       { opacity: 0, y: -50 },
       { opacity: 1, y: 0, duration: 1, ease: 'power3.out' }
     );
-
     gsap.fromTo('.contact-hero-subtitle',
       { opacity: 0, y: 30 },
       { opacity: 1, y: 0, duration: 1, delay: 0.3, ease: 'power3.out' }
@@ -217,30 +263,49 @@ const Contact = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    setTimeout(() => setIsSubmitted(false), 3000);
+    setIsSubmitting(true);
+
+    try {
+      const response = await BackAxios.post('/api/contact/submit', formData);
+      toast.success(response.data.message || 'Message sent successfully!');
+      setIsSubmitted(true);
+      setFormData({
+        fullName: '',
+        email: '',
+        phone: '',
+        subject: '',
+        message: ''
+      });
+      setTimeout(() => setIsSubmitted(false), 5000);
+    } catch (error) {
+      console.error('Contact error:', error);
+      const errorMessage = error.response?.data?.message || 'Something went wrong. Please try again later.';
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactInfo = [
     {
       icon: <MapPin className="w-6 h-6" />,
       title: "Address",
-      content: "123 Vision Street, Optical District, NY 10001",
-      link: "https://www.google.com/maps/search/?api=1&query=123+Vision+Street+Optical+District+NY+10001"
+      content: publicSettings?.site?.address || "123 Vision Street, Optical District, NY 10001",
+      link: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(publicSettings?.site?.address || "123 Vision Street, Optical District, NY 10001")}`
     },
     {
       icon: <Phone className="w-6 h-6" />,
       title: "Phone",
-      content: "+1 (555) 123-4567",
-      link: "tel:+15551234567"
+      content: publicSettings?.site?.phone || "+1 (555) 123-4567",
+      link: `tel:${publicSettings?.site?.phone || "+15551234567"}`
     },
     {
       icon: <Mail className="w-6 h-6" />,
       title: "Email",
-      content: "info@optique.com",
-      link: "mailto:info@optique.com"
+      content: publicSettings?.site?.email || "info@optique.com",
+      link: `mailto:${publicSettings?.site?.email || "info@optique.com"}`
     },
     {
       icon: <Clock className="w-6 h-6" />,
@@ -387,20 +452,20 @@ const Contact = () => {
 
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
           <h1 className="contact-hero-title text-7xl md:text-8xl font-bold text-gray-900 dark:text-white mb-6 leading-tight transition-colors duration-500">
-            Contact Optique
+            Contact Us 
           </h1>
           <p className="contact-hero-subtitle text-2xl md:text-3xl text-gray-600 dark:text-gray-400 mb-12 max-w-3xl mx-auto leading-relaxed transition-colors duration-500">
             We're here to help you see the world clearly.
           </p>
 
-          {/* Floating 3D Contact Icon */}
-          <div className="floating-contact-icon relative w-32 h-32 mx-auto">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-full opacity-80 transform rotate-12" />
-            <div className="absolute inset-2 bg-white rounded-full flex items-center justify-center">
-              <MessageCircle className="w-12 h-12 text-blue-600" />
+            {/* Floating 3D Contact Icon */}
+            <div className="floating-contact-icon relative w-32 h-32 mx-auto">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-full opacity-80 transform rotate-12" />
+              <div className="absolute inset-2 bg-white rounded-full flex items-center justify-center">
+                <MessageCircle className="w-12 h-12 text-blue-600" />
+              </div>
             </div>
           </div>
-        </div>
       </section>
 
       {/* Contact Information Section */}
@@ -532,48 +597,111 @@ const Contact = () => {
 
               <button
                 type="submit"
-                className="form-submit-btn w-full md:w-auto px-12 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold rounded-2xl hover:shadow-xl transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2"
+                disabled={isSubmitting}
+                className="form-submit-btn w-full md:w-auto px-12 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold rounded-2xl hover:shadow-xl transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
               >
-                <Send className="w-5 h-5" />
-                Send Message
+                {isSubmitting ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-5 h-5" />
+                    Send Message
+                  </>
+                )}
               </button>
             </form>
           )}
         </div>
       </section>
 
-      {/* Map Section */}
-      <section ref={mapRef} className="map-section py-24 px-6">
-        <div className="max-w-6xl mx-auto text-center">
-          <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-8 transition-colors duration-500">Visit Our Optical Store</h2>
-          <p className="text-xl text-gray-600 dark:text-gray-400 mb-12 transition-colors duration-500">Find us at our convenient location in the heart of the city</p>
+      <section className="map-section py-28 px-6 relative overflow-hidden">
 
-          <div className="map-container relative rounded-3xl overflow-hidden shadow-2xl border border-gray-100 dark:border-gray-800 transition-all duration-500">
-            <div className="bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-900/30 dark:to-cyan-900/30 h-96 flex items-center justify-center relative transition-colors duration-500">
-              <div className="absolute inset-0 opacity-30">
-                <div className="grid grid-cols-8 gap-4 h-full">
-                  {[...Array(32)].map((_, i) => (
-                    <div key={i} className="border border-gray-300/30 dark:border-gray-700/30" />
-                  ))}
-                </div>
-              </div>
+  {/* Background gradient */}
+  <div className="absolute inset-0 bg-gradient-to-b from-blue-50/50 to-transparent dark:from-blue-900/10 -z-10"></div>
 
-              {/* Map Marker */}
-              <div className="map-marker relative z-10">
-                <div className="absolute inset-0 bg-red-500 rounded-full animate-ping opacity-30" />
-                <div className="relative bg-red-500 text-white p-4 rounded-full shadow-xl">
-                  <MapPin className="w-8 h-8" />
-                </div>
-              </div>
+  <div className="max-w-6xl mx-auto text-center">
 
-              <div className="absolute bottom-8 left-8 bg-white/90 dark:bg-gray-800/90 backdrop-blur-md rounded-2xl p-4 shadow-lg transition-colors duration-500">
-                <p className="font-bold text-gray-900 dark:text-white">Optique Store</p>
-                <p className="text-gray-600 dark:text-gray-400">123 Vision Street</p>
-              </div>
-            </div>
+    <h2 className="text-5xl font-bold text-gray-900 dark:text-white mb-6">
+      Visit Our Store
+    </h2>
+
+    <p className="text-xl text-gray-600 dark:text-gray-400 mb-14">
+      Discover our premium optical boutique in Nador
+    </p>
+
+    {/* Map container */}
+    <div className="map-container relative h-[520px] rounded-[2.5rem] overflow-hidden shadow-[0_40px_120px_rgba(0,0,0,0.15)]">
+
+      <iframe
+        src="https://www.google.com/maps?q=35.176122,-2.923722&z=17&output=embed"
+        width="100%"
+        height="100%"
+        style={{ border: 0 }}
+        loading="lazy"
+        allowFullScreen
+        className="grayscale-[15%] contrast-[1.05] transition-all duration-700 hover:grayscale-0"
+      />
+
+      {/* Glass Card */}
+      <div className="map-card absolute bottom-8 left-8 backdrop-blur-xl bg-white/80 dark:bg-gray-900/80 border border-white/30 dark:border-gray-700 p-7 rounded-2xl shadow-2xl max-w-sm">
+
+        <div className="flex items-start gap-4">
+
+          <div className="p-3 bg-blue-600 text-white rounded-xl">
+            <MapPin className="w-6 h-6"/>
           </div>
+
+          <div>
+
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+              Optique Izri
+            </h3>
+
+            <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+              60 Rue KHALID IBN ELOUALID  
+              Nador, Morocco
+            </p>
+
+            {/* Rating */}
+            <div className="flex items-center gap-1 mt-3 text-yellow-400">
+
+              <Star className="w-4 h-4 fill-yellow-400"/>
+              <Star className="w-4 h-4 fill-yellow-400"/>
+              <Star className="w-4 h-4 fill-yellow-400"/>
+              <Star className="w-4 h-4 fill-yellow-400"/>
+              <Star className="w-4 h-4 fill-yellow-400"/>
+
+              <span className="text-gray-600 dark:text-gray-400 text-sm ml-2">
+                5.0 Rating
+              </span>
+
+            </div>
+
+            {/* Button */}
+            <a
+              href="https://www.google.com/maps/place/Optique+izri"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 mt-4 text-sm font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Get Directions
+              <ArrowRight className="w-4 h-4"/>
+            </a>
+
+          </div>
+
         </div>
-      </section>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
 
       {/* Quick Actions Section */}
       <section ref={quickActionsRef} className="quick-actions-section py-24 px-6 bg-gradient-to-b from-transparent via-blue-50/30 dark:via-blue-900/10 to-transparent transition-colors duration-500">

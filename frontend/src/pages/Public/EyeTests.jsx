@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'framer-motion';
 import {
   Eye,
   Glasses,
@@ -145,7 +146,7 @@ const EyeTests = () => {
       icon: Award,
       title: "Advanced Screening",
       description: "Specialized screening for eye diseases",
-      duration: "90 minutes",
+      duration: "60 minutes",
       color: "from-teal-400 to-cyan-400"
     }
   ];
@@ -182,40 +183,53 @@ const EyeTests = () => {
       {/* Hero Section */}
       <section
         ref={heroRef}
-        className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-12 bg-gradient-to-r from-blue-600 via-cyan-600 to-blue-600 bg-[length:200%_100%]"
+        className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-12"
       >
-        {/* Floating decorative elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 left-20 w-72 h-72 bg-cyan-400 dark:bg-cyan-600 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse transition-colors duration-500"></div>
-          <div className="absolute top-40 right-20 w-96 h-96 bg-blue-400 dark:bg-blue-600 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse animation-delay-2000 transition-colors duration-500"></div>
-          <div className="absolute bottom-20 left-1/2 w-80 h-80 bg-indigo-400 dark:bg-indigo-600 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse animation-delay-4000 transition-colors duration-500"></div>
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="/eyetest/eyetest.jpg" 
+            alt="Eye Test Background" 
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-black/50 dark:bg-black/70" />
+          
+          {/* Subtle animated light blobs */}
+          <div className="absolute top-20 left-10 w-64 h-64 bg-blue-400 dark:bg-blue-600/20 rounded-full blur-3xl opacity-20 transition-colors duration-500" />
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-cyan-400 dark:bg-cyan-600/20 rounded-full blur-3xl opacity-20 transition-colors duration-500" />
         </div>
 
-        <div className="relative z-10 text-center text-white px-6 max-w-6xl mx-auto">
-          <h1 ref={titleRef} className="text-6xl md:text-8xl font-bold mb-6 tracking-tight">
-            Professional Eye Tests
-          </h1>
-          <p ref={subtitleRef} className="text-xl md:text-2xl mb-12 max-w-3xl mx-auto font-light">
+        <div className="relative z-10 text-center text-white px-6 max-w-5xl mx-auto">
+          <motion.h1 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-6xl md:text-8xl font-bold mb-6 tracking-tight"
+          >
+            Professional <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Eye Tests</span>
+          </motion.h1>
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="text-xl md:text-2xl mb-12 max-w-3xl mx-auto font-light leading-relaxed"
+          >
             Ensure your vision is clear and healthy with our modern eye examination services.
-          </p>
+            Experience state-of-the-art diagnostic tools and personalized care.
+          </motion.p>
 
-          {/* 3D Floating Eye Illustration */}
-          <div ref={floatingEyeRef} className="relative w-64 h-64 mx-auto mb-12">
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full opacity-20 blur-2xl"></div>
-            <div className="relative flex items-center justify-center h-full">
-              <Eye className="w-32 h-32 text-white drop-shadow-2xl" />
-              <div className="absolute inset-0 border-4 border-white/20 rounded-full animate-pulse"></div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/appointments" className="px-8 py-4 bg-white dark:bg-blue-600 text-blue-600 dark:text-white rounded-full font-semibold hover:scale-105 transition-all duration-300 shadow-xl">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="flex flex-col sm:flex-row gap-4 justify-center"
+          >
+            <Link to="/appointments" className="px-10 py-4 bg-white text-blue-600 rounded-full font-bold text-lg hover:scale-105 transition-all duration-300 shadow-2xl">
               Book Appointment
             </Link>
-            <Link to="/about" className="px-8 py-4 bg-transparent border-2 border-white text-white rounded-full font-semibold hover:bg-white hover:text-blue-600 transition-all duration-300">
+            <Link to="/about" className="px-10 py-4 bg-transparent border-2 border-white text-white rounded-full font-bold text-lg hover:bg-white hover:text-blue-600 transition-all duration-300">
               Learn More
             </Link>
-          </div>
+          </motion.div>
         </div>
       </section>
 

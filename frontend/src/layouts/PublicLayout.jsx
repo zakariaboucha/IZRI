@@ -7,7 +7,7 @@ export default function PublicLayout() {
     <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900 transition-colors duration-500">
       {/* Navbar */}
       <Navbar />
-      
+
       <main className="flex-1 bg-gray-50 dark:bg-gray-900 transition-colors duration-500">
         <Outlet />
       </main>

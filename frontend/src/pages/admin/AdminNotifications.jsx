@@ -3,7 +3,7 @@ import BackAxios from "../../api/axios";
 import { useNavigate } from "react-router-dom";
 import { 
   FiBell, FiCheckCircle, FiTrash2, FiClock, FiFilter, 
-  FiUser, FiShoppingCart, FiAlertTriangle, FiActivity, FiArrowRight 
+  FiUser, FiShoppingCart, FiAlertTriangle, FiActivity, FiArrowRight, FiCalendar
 } from "react-icons/fi";
 import gsap from "gsap";
 import toast from "react-hot-toast";
@@ -102,7 +102,19 @@ export default function AdminNotifications() {
       if (!n.read_at) {
         await BackAxios.post(`/api/notifications/read/${n.id}`);
       }
-      const targetUrl = n.data?.url || '/admin';
+      
+      let targetUrl = n.data?.url || '/admin';
+      
+      // Handle appointment redirection specifically
+      if (n.data?.title?.toLowerCase().includes("appointment")) {
+        targetUrl = '/admin/appointments';
+      }
+
+      // Handle order redirection specifically
+      if ((n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) && (n.data?.order_id || n.data?.id)) {
+        targetUrl = `/order/${n.data.order_id || n.data.id}`;
+      }
+      
       navigate(targetUrl);
     } catch (err) {
       console.error("Error opening notification:", err);
@@ -114,7 +126,7 @@ export default function AdminNotifications() {
     const t = title.toLowerCase();
     if (t.includes("user")) return <FiUser className="text-blue-500" />;
     if (t.includes("test")) return <FiActivity className="text-indigo-500" />;
-    if (t.includes("appointment")) return <FiBell className="text-purple-500" />;
+    if (t.includes("appointment")) return <FiCalendar className="text-amber-500" />;
     if (t.includes("order")) return <FiShoppingCart className="text-green-500" />;
     if (t.includes("stock")) return <FiAlertTriangle className="text-rose-500" />;
     return <FiBell className="text-gray-500" />;
@@ -253,9 +265,10 @@ export default function AdminNotifications() {
 
                     {/* Icon */}
                     <div className={`flex-shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 duration-300 shadow-sm
-                      ${n.data?.title?.includes("Order") ? "bg-green-100 dark:bg-green-500/10" : 
-                        n.data?.title?.includes("Stock") ? "bg-rose-100 dark:bg-rose-500/10" : 
-                        n.data?.title?.includes("Test") ? "bg-indigo-100 dark:bg-indigo-500/10" : 
+                      ${(n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) ? "bg-green-100 dark:bg-green-500/10" : 
+                        n.data?.title?.toLowerCase().includes("stock") ? "bg-rose-100 dark:bg-rose-500/10" : 
+                        n.data?.title?.toLowerCase().includes("test") ? "bg-indigo-100 dark:bg-indigo-500/10" : 
+                        n.data?.title?.toLowerCase().includes("appointment") ? "bg-amber-100 dark:bg-amber-500/10" :
                         "bg-blue-100 dark:bg-blue-500/10"}
                     `}>
                       {getIcon(n.data?.title || '')}

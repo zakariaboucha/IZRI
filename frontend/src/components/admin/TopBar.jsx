@@ -1,5 +1,5 @@
 import {  useEffect, useState, useRef } from "react";
-import { FiBell, FiSun, FiMoon, FiLogOut, FiShoppingCart, FiAlertTriangle, FiActivity } from "react-icons/fi";
+import { FiBell, FiSun, FiMoon, FiLogOut, FiShoppingCart, FiAlertTriangle, FiActivity, FiCalendar } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
 import BackAxios from "../../api/axios.js";
 import { useAuth } from "../../context/userContext.jsx";
@@ -77,7 +77,18 @@ export default function AdminTopbar({ dark, setDark }) {
         );
       }
       
-      const targetUrl = n.data?.url || '/admin';
+      let targetUrl = n.data?.url || '/admin';
+      
+      // Handle appointment redirection specifically
+      if (n.data?.title?.toLowerCase().includes("appointment")) {
+        targetUrl = '/admin/appointments';
+      }
+
+      // Handle order redirection specifically
+      if ((n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) && (n.data?.order_id || n.data?.id)) {
+        targetUrl = `/order/${n.data.order_id || n.data.id}`;
+      }
+      
       navigate(targetUrl);
     } catch (err) {
       console.error("Error opening notification:", err);
@@ -133,14 +144,16 @@ export default function AdminTopbar({ dark, setDark }) {
                     >
                       <div className="flex gap-4 relative">
                         <div className={`mt-0.5 flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center shadow-sm
-                          ${n.data?.title?.includes("Order") ? "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400" : 
+                          ${(n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) ? "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400" : 
                             n.data?.title?.includes("Stock") ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400" : 
                             n.data?.title?.includes("Test") ? "bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400" : 
+                            n.data?.title?.toLowerCase().includes("appointment") ? "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400" :
                             "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400"}
                         `}>
-                           {n.data?.title?.includes("Order") ? <FiShoppingCart size={16} /> : 
+                           {(n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) ? <FiShoppingCart size={16} /> : 
                             n.data?.title?.includes("Stock") ? <FiAlertTriangle size={16} /> : 
                             n.data?.title?.includes("Test") ? <FiActivity size={16} /> : 
+                            n.data?.title?.toLowerCase().includes("appointment") ? <FiCalendar size={16} /> :
                             <FiBell size={16} />}
                         </div>
                         <div className="flex-1">

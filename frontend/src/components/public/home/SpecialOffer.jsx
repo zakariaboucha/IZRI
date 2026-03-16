@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Mail, ArrowRight } from "lucide-react";
+import { Mail, ArrowRight, Loader2 } from "lucide-react";
+import api from "../../../api/axios";
+import toast from "react-hot-toast";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -9,6 +11,8 @@ export default function SpecialOffer() {
     const containerRef = useRef(null);
     const contentRef = useRef(null);
     const inputRef = useRef(null);
+    const [email, setEmail] = useState("");
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         const ctx = gsap.context(() => {
@@ -60,6 +64,26 @@ export default function SpecialOffer() {
         });
     };
 
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!email) return;
+
+        setLoading(true);
+        try {
+            const response = await api.post("/api/newsletter/subscribe", { email });
+            toast.success(response.data.message || "Successfully subscribed! Check your email for your 10% discount.");
+            setEmail("");
+        } catch (error) {
+            if (error.response?.status === 429) {
+                toast.error("Rate limit exceeded. Please try again later.");
+            } else {
+                toast.error(error.response?.data?.message || "This email is already subscribed.");
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
         <section className="py-24 px-6 lg:px-8 bg-white dark:bg-gray-900">
             <div
@@ -85,7 +109,7 @@ export default function SpecialOffer() {
 
                         <form
                             className="flex flex-col sm:flex-row gap-4 max-w-lg mx-auto w-full"
-                            onSubmit={(e) => e.preventDefault()}
+                            onSubmit={handleSubmit}
                         >
                             <div
                                 ref={inputRef}
@@ -93,19 +117,32 @@ export default function SpecialOffer() {
                             >
                                 <input
                                     type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
                                     placeholder="Enter your email address"
                                     className="w-full h-full px-6 py-4 bg-transparent outline-none text-gray-900 dark:text-white placeholder-gray-400"
                                     onFocus={handleInputFocus}
                                     onBlur={handleInputBlur}
                                     required
+                                    disabled={loading}
                                 />
                             </div>
                             <button
                                 type="submit"
-                                className="group px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center justify-between shadow-lg shadow-blue-500/30"
+                                disabled={loading}
+                                className="group px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center justify-between shadow-lg shadow-blue-500/30 disabled:opacity-75 disabled:cursor-not-allowed"
                             >
-                                Subscribe
-                                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                {loading ? (
+                                    <>
+                                        Subscribing...
+                                        <Loader2 className="ml-2 w-5 h-5 animate-spin" />
+                                    </>
+                                ) : (
+                                    <>
+                                        Subscribe
+                                        <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                    </>
+                                )}
                             </button>
                         </form>
                         <p className="text-xs text-gray-500 mt-4">

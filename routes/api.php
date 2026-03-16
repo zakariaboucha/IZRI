@@ -18,6 +18,7 @@ use App\Http\Controllers\CouponController;
 use App\Http\Controllers\NotificationSettingController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\ContactController;
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\User;
@@ -39,6 +40,11 @@ Route::get('/products/{id}/related',[ProductController::class,'relatedProducts']
 Route::get('/products/{product}/reviews', [ReviewController::class, 'index']);
 Route::get('/categories',[CategoryController::class,'index']);
 Route::get('/categories/{id}',[CategoryController::class,'show']);
+Route::get('/settings/public', [AdminSettingsController::class, 'publicSettings']);
+Route::post('/contact/submit', [ContactController::class, 'submit']);
+Route::get('/orders/{order}', [OrderController::class, 'show']);
+Route::get('/attributes/{type}', [ProductAttributeController::class, 'index']);
+Route::post('/newsletter/subscribe', [\App\Http\Controllers\NewsletterController::class, 'subscribe'])->middleware('throttle:5,1');
 
 Route::post('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store']);
 Route::post('/logout', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'destroy'])->middleware('auth:sanctum');
@@ -98,7 +104,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
     // Order routes (authenticated users)
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders', [OrderController::class, 'index']);
-    Route::get('/orders/{order}', [OrderController::class, 'show']);
 
     // Reviews routes (authenticated users)
     Route::post('/products/{product}/reviews', [ReviewController::class, 'store']);

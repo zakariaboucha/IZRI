@@ -12,11 +12,15 @@ export const getUserCart = async () => {
 };
 
 // Add item to user's cart in database
-export const addToUserCart = async (productId, quantity = 1) => {
+export const addToUserCart = async (productId, quantity = 1, options = {}) => {
   try {
     const response = await BackAxios.post('/api/cart/items', {
       product_id: productId,
-      quantity: quantity
+      quantity: quantity,
+      color: options.color,
+      size: options.size,
+      lens_type: options.lens_type,
+      lens_extra_price: options.lens_extra_price
     });
     return response.data;
   } catch (error) {
@@ -26,9 +30,9 @@ export const addToUserCart = async (productId, quantity = 1) => {
 };
 
 // Update item quantity in user's cart
-export const updateCartItemQuantity = async (productId, quantity) => {
+export const updateCartItemQuantity = async (cartItemId, quantity) => {
   try {
-    const response = await BackAxios.put(`/api/cart/items/${productId}`, {
+    const response = await BackAxios.put(`/api/cart/items/${cartItemId}`, {
       quantity: quantity
     });
     return response.data;
@@ -39,9 +43,9 @@ export const updateCartItemQuantity = async (productId, quantity) => {
 };
 
 // Remove item from user's cart
-export const removeFromUserCart = async (productId) => {
+export const removeFromUserCart = async (cartItemId) => {
   try {
-    const response = await BackAxios.delete(`/api/cart/items/${productId}`);
+    const response = await BackAxios.delete(`/api/cart/items/${cartItemId}`);
     return response.data;
   } catch (error) {
     console.error('Error removing from cart:', error);

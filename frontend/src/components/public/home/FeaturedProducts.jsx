@@ -102,7 +102,7 @@ export default function FeaturedProducts() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 perspective-1000">
-                        {featuredProducts.map((product, index) => (
+                        {featuredProducts.slice(0, 4).map((product, index) => (
                             <div
                                 key={product.id}
                                 ref={(el) => (cardsRef.current[index] = el)}
@@ -164,7 +164,7 @@ export default function FeaturedProducts() {
 
                 <div className="mt-16 text-center">
                     <Link
-                        to="/products"
+                        to="/shop"
                         className="inline-flex items-center gap-2 text-blue-600 dark:text-cyan-400 font-semibold text-lg hover:underline underline-offset-4 decoration-2"
                     >
                         View All Products

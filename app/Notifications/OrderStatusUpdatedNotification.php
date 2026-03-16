@@ -51,7 +51,7 @@ class OrderStatusUpdatedNotification extends Notification implements ShouldQueue
             "title" => "Order " . ucfirst($this->order->status),
             "message" => "Your order #{$this->order->id} is now " . $this->order->status . ".",
             "order_id" => $this->order->id,
-            "url" => "/dashboard/orders",
+            "url" => "/order/{$this->order->id}",
             "type" => "order_status"
         ];
     }
@@ -62,7 +62,7 @@ class OrderStatusUpdatedNotification extends Notification implements ShouldQueue
             "title" => "Order Update",
             "message" => "Order #{$this->order->id} status: " . $this->order->status,
             "order_id" => $this->order->id,
-            "url" => "/dashboard/orders"
+            "url" => "/order/{$this->order->id}"
         ]);
     }
 

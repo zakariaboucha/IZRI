@@ -210,9 +210,19 @@ const Checkout = () => {
       const orderData = {
         products: cartItems.map(item => ({
           id: item.id,
-          quantity: item.quantity
+          quantity: item.quantity,
+          color: item.color || null,
+          size: item.size || null,
+          lens_type: item.lens_type || null,
+          lens_extra_price: item.lens_extra_price || 0
         })),
-        coupon_code: appliedPromo?.coupon?.code || appliedPromo?.code || null
+        coupon_code: appliedPromo?.coupon?.code || appliedPromo?.code || null,
+        name: shippingInfo.fullName,
+        email: shippingInfo.email,
+        phone: shippingInfo.phone,
+        address: shippingInfo.addressLine1,
+        city: shippingInfo.city,
+        order_notes: orderNotes
       };
 
       let response;
@@ -221,13 +231,7 @@ const Checkout = () => {
         response = await BackAxios.post('/api/orders', orderData);
       } else {
         // Guest order
-        const guestData = {
-          ...orderData,
-          name: shippingInfo.fullName,
-          email: shippingInfo.email,
-          phone: shippingInfo.phone
-        };
-        response = await BackAxios.post('/api/orders/guest', guestData);
+        response = await BackAxios.post('/api/orders/guest', orderData);
       }
 
       if (response.data.success) {
@@ -805,13 +809,13 @@ const Checkout = () => {
 
                 <div className="flex gap-4 justify-center">
                   <button
-                    onClick={() => navigate('/orders')}
+                    onClick={() => navigate('/dashboard/orders')}
                     className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                   >
                     View Orders
                   </button>
                   <button
-                    onClick={() => navigate('/products')}
+                    onClick={() => navigate('/shop')}
                     className="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                   >
                     Continue Shopping

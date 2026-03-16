@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Menu, Search, Bell, Sun, Moon, Globe, ChevronDown, CheckCircle, Info, ShoppingBag, Calendar, Tag, CalendarClock } from 'lucide-react';
+import { Menu, Search, Bell, Sun, Moon, Globe, ChevronDown, CheckCircle, Info, ShoppingBag, Calendar, Tag, CalendarClock, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDarkMode } from '../../context/DarkModeContext';
 import { useAuth } from '../../context/userContext';
@@ -31,8 +31,15 @@ const NotificationDropdown = ({ onClose }) => {
             await markAsRead(n.id);
         }
         onClose();
-        if (n.data?.url) {
-            navigate(n.data.url);
+        let targetUrl = n.data?.url;
+        
+        // Handle order redirection specifically if URL is missing or to ensure it goes to specific order
+        if (!targetUrl && (n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) && (n.data?.order_id || n.data?.id)) {
+            targetUrl = `/order/${n.data.order_id || n.data.id}`;
+        }
+
+        if (targetUrl) {
+            navigate(targetUrl);
         }
     };
 
@@ -100,7 +107,7 @@ const NotificationDropdown = ({ onClose }) => {
 
 const Topbar = ({ isCollapsed, setIsCollapsed, isMobile }) => {
     const { isDarkMode, toggleDarkMode } = useDarkMode();
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const { unreadCount } = useNotifications();
     const [showNotifications, setShowNotifications] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -229,7 +236,14 @@ const Topbar = ({ isCollapsed, setIsCollapsed, isMobile }) => {
                                     <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                                 </div>
                                 <a href="/dashboard/profile" className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">Your Profile</a>
-                                <a href="/dashboard/settings" className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">Settings</a>
+                                <a href="/dashboard/settings" className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">Settings</a>
+                                <div className="border-t border-gray-100 dark:border-gray-800 my-1"></div>
+                                <button 
+                                    onClick={logout}
+                                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/30 transition-colors text-left"
+                                >
+                                    <LogOut size={14} /> Logout
+                                </button>
                             </motion.div>
                         )}
                     </AnimatePresence>

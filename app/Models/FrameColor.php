@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class FrameColor extends Model
 {
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'hex_code'];
 }

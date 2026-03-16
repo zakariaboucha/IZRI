@@ -50,7 +50,7 @@ class NewOrderNotification extends Notification implements ShouldQueue, ShouldBr
             "title" => "New Order",
             "message" => "Order #{$this->order->id} created successfully.",
             "order_id" => $this->order->id,
-            "url" => "/admin/orders",
+            "url" => "/order/{$this->order->id}",
             "type" => "order_new"
         ];
     }
@@ -61,7 +61,7 @@ class NewOrderNotification extends Notification implements ShouldQueue, ShouldBr
             'title' => 'New Order',
             'message' => 'Order #'.$this->order->id.' created',
             'order_id' => $this->order->id,
-            'url' => '/admin/orders'
+            'url' => '/order/'.$this->order->id
         ]);
     }
 

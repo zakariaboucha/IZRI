@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import GlassCard from '../../components/dashboard/GlassCard';
 import { Bell, CheckCircle, Info, CalendarClock, Calendar, ShoppingBag, Tag, Loader2 } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationContext';
@@ -20,7 +21,25 @@ const formatDate = (dateString) => {
 
 export default function UserNotifications() {
     const [filter, setFilter] = useState('all');
+    const navigate = useNavigate();
     const { notifications, loading, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+
+    const handleNotificationClick = async (n) => {
+        if (!n.read_at) {
+            await markAsRead(n.id);
+        }
+        
+        let targetUrl = n.data?.url;
+        
+        // Handle order redirection specifically if URL is missing
+        if (!targetUrl && (n.data?.title?.toLowerCase().includes("order") || n.data?.type?.toLowerCase().includes("order")) && (n.data?.order_id || n.data?.id)) {
+            targetUrl = `/order/${n.data.order_id || n.data.id}`;
+        }
+
+        if (targetUrl) {
+            navigate(targetUrl);
+        }
+    };
 
     const filteredNotifications = notifications.filter(n => filter === 'all' ? true : !n.read_at);
 
@@ -106,8 +125,10 @@ export default function UserNotifications() {
                                     animate={{ opacity: 1, x: 0 }}
                                     exit={{ opacity: 0, scale: 0.95 }}
                                     transition={{ delay: idx * 0.04 }}
+                                    onClick={() => handleNotificationClick(notif)}
+                                    className="cursor-pointer"
                                 >
-                                    <GlassCard className={`flex items-start gap-4 transition-all ${isRead ? 'opacity-70' : 'ring-1 ring-blue-500/30 bg-blue-50/10 dark:bg-blue-900/10'}`}>
+                                    <GlassCard className={`flex items-start gap-4 transition-all hover:shadow-lg dark:hover:bg-white/[0.05] ${isRead ? 'opacity-70' : 'ring-1 ring-blue-500/30 bg-blue-50/10 dark:bg-blue-900/10'}`}>
 
                                         {/* Icon */}
                                         <div className={`p-3 rounded-2xl ${bg} ${color} shrink-0`}>
@@ -132,8 +153,11 @@ export default function UserNotifications() {
                                         {/* Mark as read */}
                                         {!isRead && (
                                             <button
-                                                onClick={() => markAsRead(notif.id)}
-                                                className="shrink-0 p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-full transition"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    markAsRead(notif.id);
+                                                }}
+                                                className="shrink-0 p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-full transition relative z-10"
                                                 title="Mark as read"
                                             >
                                                 <CheckCircle size={20} />

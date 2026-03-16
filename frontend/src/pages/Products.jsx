@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal, ChevronDown, Check, ArrowRight, ArrowLeft, Send, Star, X } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronDown, Check, ArrowRight, ArrowLeft, Send, Star, X, Loader2 } from 'lucide-react';
 import ProductGrid from '../components/products/ProductGrid';
 import Pagination from '../components/products/Pagination';
 import QuickViewModal from '../components/products/QuickViewModal';
@@ -10,19 +11,24 @@ import { categoriesAPI } from '../api/categories';
 import { useDarkMode } from '../context/DarkModeContext';
 import { useCart } from '../context/CartContext';
 import { getImageUrl } from '../api/utils';
+import api from '../api/axios';
 
 const Products = () => {
   const { isDarkMode } = useDarkMode();
   const { addToCart } = useCart();
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Get initial values from URL
+  const initialGender = searchParams.get('gender');
 
   // Filter states
   const [filters, setFilters] = useState({
     categories: [],
     frameTypes: [],
-    gender: [],
+    gender: initialGender ? [initialGender] : [],
     colors: []
   });
 
@@ -32,6 +38,10 @@ const Products = () => {
   const [wishlist, setWishlist] = useState([]);
   const [paginationData, setPaginationData] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [frameTypes, setFrameTypes] = useState([]);
+  const [dbColors, setDbColors] = useState([]);
+  const [subscribeEmail, setSubscribeEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
 
   // Filter Dropdown state
   const [activeFilterDropdown, setActiveFilterDropdown] = useState(null);
@@ -43,16 +53,33 @@ const Products = () => {
   // Best Sellers slider reference
   const sliderRef = useRef(null);
 
+  // Sync state with URL params
   useEffect(() => {
-    const fetchCategories = async () => {
+    const gender = searchParams.get('gender');
+    if (gender) {
+      setFilters(prev => ({
+        ...prev,
+        gender: [gender]
+      }));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const fetchFilterOptions = async () => {
       try {
-        const response = await categoriesAPI.getCategories();
-        setCategories(response || []);
+        const [categoriesRes, frameTypesRes, colorsRes] = await Promise.all([
+          categoriesAPI.getCategories(),
+          productsAPI.getAttributes('frame-types'),
+          productsAPI.getAttributes('frame-colors')
+        ]);
+        setCategories(categoriesRes || []);
+        setFrameTypes(frameTypesRes || []);
+        setDbColors(colorsRes || []);
       } catch (error) {
-        console.error('Error fetching categories:', error);
+        console.error('Error fetching filter options:', error);
       }
     };
-    fetchCategories();
+    fetchFilterOptions();
   }, []);
 
   useEffect(() => {
@@ -83,15 +110,28 @@ const Products = () => {
             price: parseFloat(product.price) || 0,
             discountPrice: product.discountPrice || null,
             image: getImageUrl(product.image) || '/api/placeholder/400/400',
+            images: product.image ? [
+              getImageUrl(product.image),
+              '/api/placeholder/400/400',
+              '/api/placeholder/400/400'
+            ] : ['/api/placeholder/400/400'],
             category: product.category?.name || 'Uncategorized',
-            // real average rating from reviews if available
             rating: numericRating,
             reviewsCount: product.reviews_count || 0,
             stock: parseInt(product.stock) || 0,
             gender: product.gender || 'Unisex',
-            frameType: product.frame_type || 'Classic',
-            color: product.color || 'Black',
-            description: product.description || 'Premium optical product with advanced clarity.'
+            frameType: product.frame_type?.name || 'Classic',
+            color: product.frame_colors?.[0]?.name || 'Black',
+            description: product.description || 'Premium optical product with advanced clarity.',
+            colors: product.frame_colors?.length > 0 
+              ? product.frame_colors.map(c => ({ name: c.name, hex: c.hex_code || '#000000' }))
+              : [{ name: 'Black', hex: '#000000' }],
+            availableSizes: product.frame_sizes?.length > 0 
+              ? product.frame_sizes.map(s => s.name.toLowerCase())
+              : ['medium'],
+            lensTypes: product.lens_types?.length > 0 
+              ? product.lens_types.map(lt => ({ name: lt.name, price: parseFloat(lt.pivot?.price) || 0 }))
+              : [{ name: 'Standard', price: 0 }],
           };
         });
 
@@ -170,9 +210,9 @@ const Products = () => {
     setShowQuickView(true);
   };
 
-  const handleAddToCart = async (product) => {
+  const handleAddToCart = async (product, quantity = 1, options = {}) => {
     try {
-      await addToCart(product, 1);
+      await addToCart(product, quantity, options);
       toast.success(`${product.name} added to cart!`);
     } catch (error) {
       toast.error('Failed to add to cart');
@@ -224,11 +264,11 @@ const Products = () => {
   };
 
   const filterOptions = {
-    // categories loaded from API
+    // loaded from API
     categories,
     gender: ['Men', 'Women', 'Unisex'],
-    frameTypes: ['Aviator', 'Round', 'Square', 'Cat Eye', 'Rimless'],
-    colors: ['Black', 'Tortoise', 'Silver', 'Gold', 'Clear']
+    frameTypes: frameTypes,
+    colors: dbColors
   };
 
   const bestSellers = [...products].sort((a, b) => b.rating - a.rating).slice(0, 8);
@@ -240,7 +280,13 @@ const Products = () => {
       {/* 1️⃣ HERO PRODUCT INTRO */}
       <section className="relative w-full overflow-hidden min-h-[85vh] flex items-center justify-center pt-32 pb-12">
         <div className="absolute inset-0 z-0">
-          {/* Subtle animated background gradients */}
+          <img 
+            src="/shophero/shoppage.jpg" 
+            alt="Hero Background" 
+            className="w-full h-full object-cover"
+          />
+          {/* Subtle animated background gradients and overlay */}
+          <div className="absolute inset-0 bg-black/50 dark:bg-black/70" />
           <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-blue-400/20 dark:bg-blue-600/20 blur-[120px]" />
           <div className="absolute top-[20%] -right-[10%] w-[40%] h-[60%] rounded-full bg-cyan-400/20 dark:bg-cyan-600/20 blur-[120px]" />
         </div>
@@ -250,10 +296,10 @@ const Products = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6"
+            className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 text-white"
           >
             Premium Vision.<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
               Modern Design.
             </span>
           </motion.h1>
@@ -262,7 +308,7 @@ const Products = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-            className="text-xl md:text-2xl text-gray-500 dark:text-gray-400 max-w-2xl mb-12 font-medium"
+            className="text-xl md:text-2xl text-white/90 max-w-2xl mb-12 font-medium"
           >
             Discover high-quality glasses designed for clarity, comfort, and unmatched style.
           </motion.p>
@@ -287,19 +333,7 @@ const Products = () => {
             </button>
           </motion.div>
 
-          {/* Floating Product Hero Image */}
-          <motion.div
-            initial={{ opacity: 0, y: 100 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.2, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-4xl h-64 md:h-96"
-          >
-            <img
-              src="/api/placeholder/1200/600"
-              alt="Premium Glasses Hero"
-              className="absolute inset-0 w-full h-full object-contain filter drop-shadow-[0_40px_40px_rgba(0,0,0,0.2)] dark:drop-shadow-[0_40px_40px_rgba(0,0,0,0.5)]"
-            />
-          </motion.div>
+
         </div>
       </section>
 
@@ -381,8 +415,8 @@ const Products = () => {
                         }}
                       >
                         {options.map((option) => {
-                          const value = filterKey === 'categories' ? option.id : option;
-                          const label = filterKey === 'categories' ? option.name : option;
+                          const value = ['categories', 'frameTypes', 'colors'].includes(filterKey) ? option.id : option;
+                          const label = ['categories', 'frameTypes', 'colors'].includes(filterKey) ? option.name : option;
                           const isSelected = filters[filterKey].includes(value);
                           return (
                             <button
@@ -512,8 +546,8 @@ const Products = () => {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {options.map((option) => {
-                        const value = filterKey === 'categories' ? option.id : option;
-                        const label = filterKey === 'categories' ? option.name : option;
+                        const value = ['categories', 'frameTypes', 'colors'].includes(filterKey) ? option.id : option;
+                        const label = ['categories', 'frameTypes', 'colors'].includes(filterKey) ? option.name : option;
                         const isSelected = filters[filterKey].includes(value);
                         return (
                           <button
@@ -708,17 +742,42 @@ const Products = () => {
             Join the Optique newsletter to receive exclusive offers, early access to new collections, and style inspiration.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            if (!subscribeEmail) return;
+            setSubscribing(true);
+            try {
+                const response = await api.post('/api/newsletter/subscribe', { email: subscribeEmail });
+                toast.success(response.data.message || 'Successfully subscribed! Check your email for your 10% discount.');
+                setSubscribeEmail('');
+            } catch (error) {
+                if (error.response?.status === 429) {
+                    toast.error("Rate limit exceeded. Please try again later.");
+                } else {
+                    toast.error(error.response?.data?.message || 'This email is already subscribed.');
+                }
+            } finally {
+                setSubscribing(false);
+            }
+          }} className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
             <input
               type="email"
+              value={subscribeEmail}
+              onChange={(e) => setSubscribeEmail(e.target.value)}
+              disabled={subscribing}
+              required
               placeholder="Enter your email address"
               className="flex-1 px-6 py-4 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
             />
-            <button className="px-8 py-4 bg-black text-white dark:bg-white dark:text-black rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl">
-              <span>Subscribe</span>
-              <Send size={18} />
+            <button 
+              type="submit" 
+              disabled={subscribing}
+              className="px-8 py-4 bg-black text-white dark:bg-white dark:text-black rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl disabled:opacity-75 disabled:cursor-not-allowed"
+            >
+              <span>{subscribing ? 'Subscribing...' : 'Subscribe'}</span>
+              {subscribing ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
             </button>
-          </div>
+          </form>
         </div>
       </section>
       {/* Quick View Modal */}

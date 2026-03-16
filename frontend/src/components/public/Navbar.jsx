@@ -30,7 +30,7 @@ const Navbar = () => {
   const location = useLocation();
   const { isDarkMode, toggleDarkMode } = useDarkMode();
   const { cartCount } = useCart();
-  const { user } = useAuth(); // Assume we have a global logout function if needed later
+  const { user, logout } = useAuth(); // Assume we have a global logout function if needed later
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -151,9 +151,13 @@ const Navbar = () => {
               <div className="relative" ref={profileRef}>
                 <button
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
-                  className="p-2 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-cyan-400 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-300"
+                  className="p-1 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-cyan-400 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-300 overflow-hidden border border-transparent hover:border-blue-500/50"
                 >
-                  <User size={20} strokeWidth={1.5} />
+                  {user?.photo ? (
+                    <img src={`${import.meta.env.VITE_API_URL}/storage/${user.photo}`} alt="Profile" className="w-8 h-8 rounded-full object-cover" />
+                  ) : (
+                    <div className="p-1"><User size={20} strokeWidth={1.5} /></div>
+                  )}
                 </button>
 
                 <div className={`absolute right-0 mt-2 w-48 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl rounded-2xl shadow-xl border border-slate-200/50 dark:border-slate-700/50 py-2 transition-all duration-300 origin-top-right z-50 ${isProfileOpen ? 'opacity-100 scale-100 visible' : 'opacity-0 scale-95 invisible'
@@ -172,14 +176,17 @@ const Navbar = () => {
                       <Link to="/dashboard" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors">
                         <Settings size={14} /> Dashboard
                       </Link>
-                      <Link to="/orders" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors">
+                      <Link to="/dashboard/orders" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors">
                         <Package size={14} /> Orders
                       </Link>
                       <Link to="/dashboard/profile" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors">
                         <User size={14} /> Profile
                       </Link>
                       <div className="border-t border-slate-200 dark:border-slate-700 my-1"></div>
-                      <button className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/30 transition-colors text-left">
+                      <button 
+                        onClick={logout}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/30 transition-colors text-left"
+                      >
                         <LogOut size={14} /> Logout
                       </button>
                     </>
