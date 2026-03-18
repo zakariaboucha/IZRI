@@ -120,7 +120,7 @@ function ProductCard({ product, index, cardRef }) {
         </div>
 
         {/* Image Container */}
-        <div className="relative aspect-square overflow-visible flex items-center justify-center p-6 z-10 w-full flex-grow mt-2">
+        <div className="relative h-[240px] overflow-hidden z-10 w-full">
           <div className="absolute top-4 left-6 z-20">
             <span className="bg-black/80 dark:bg-white/90 text-white dark:text-black text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-[0.2em] backdrop-blur-md shadow-lg">
               Bestseller
@@ -131,7 +131,7 @@ function ProductCard({ product, index, cardRef }) {
             ref={imageRef}
             src={product.image}
             alt={product.name}
-            className="w-[110%] h-[110%] object-contain drop-shadow-[0_30px_30px_rgba(0,0,0,0.2)] dark:drop-shadow-[0_30px_30px_rgba(255,255,255,0.05)] pointer-events-none product-image will-change-transform"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none product-image will-change-transform"
           />
 
           <button className="absolute top-4 right-6 p-3.5 bg-white/60 dark:bg-black/40 backdrop-blur-xl rounded-full text-zinc-500 dark:text-zinc-400 hover:text-red-500 hover:bg-white dark:hover:bg-zinc-800 transition-all shadow-sm opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 duration-500 z-20 border border-white/20 dark:border-white/5">
@@ -152,7 +152,7 @@ function ProductCard({ product, index, cardRef }) {
             </div>
             <div className="text-right">
               <p className="text-xl font-light tracking-tight text-zinc-900 dark:text-zinc-100">
-                ${parseFloat(product.price).toFixed(0)}
+                {parseFloat(product.price).toFixed(0)} MAD
               </p>
             </div>
           </div>

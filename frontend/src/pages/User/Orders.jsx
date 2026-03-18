@@ -290,7 +290,7 @@ const UserOrders = () => {
                                                 {order.order_items?.[0]?.product?.name || 'Inquiry Order'}
                                             </h3>
                                             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                {order.order_items?.length} {order.order_items?.length === 1 ? 'Item' : 'Items'} • Total: <span className="font-bold text-gray-900 dark:text-white">${order.total_price}</span>
+                                                {order.order_items?.length} {order.order_items?.length === 1 ? 'Item' : 'Items'} • Total: <span className="font-bold text-gray-900 dark:text-white">{order.total_price} MAD</span>
                                             </p>
                                         </div>
 
@@ -421,7 +421,7 @@ const UserOrders = () => {
                                                     <h4 className="font-bold text-gray-900 dark:text-white">{item.product?.name}</h4>
                                                     <div className="flex justify-between items-center mt-2">
                                                         <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
-                                                        <p className="font-black text-gray-900 dark:text-white">${item.price}</p>
+                                                        <p className="font-black text-gray-900 dark:text-white">{item.price} MAD</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -435,12 +435,12 @@ const UserOrders = () => {
                                     <div className="space-y-2">
                                         <div className="flex justify-between text-sm">
                                             <span className="text-gray-500">Subtotal</span>
-                                            <span className="font-bold text-gray-900 dark:text-white">${selectedOrder.sub_total}</span>
+                                            <span className="font-bold text-gray-900 dark:text-white">{selectedOrder.sub_total} MAD</span>
                                         </div>
                                         {selectedOrder.discount > 0 && (
                                             <div className="flex justify-between text-sm">
                                                 <span className="text-emerald-500">Discount</span>
-                                                <span className="font-bold text-emerald-500">-${selectedOrder.discount}</span>
+                                                <span className="font-bold text-emerald-500">-{selectedOrder.discount} MAD</span>
                                             </div>
                                         )}
                                         <div className="flex justify-between text-sm">
@@ -449,7 +449,7 @@ const UserOrders = () => {
                                         </div>
                                         <div className="pt-4 mt-2 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
                                             <span className="text-lg font-bold text-gray-900 dark:text-white">Total</span>
-                                            <span className="text-2xl font-black text-blue-600 dark:text-blue-400 font-serif">${selectedOrder.total_price}</span>
+                                            <span className="text-2xl font-black text-blue-600 dark:text-blue-400 font-serif">{selectedOrder.total_price} MAD</span>
                                         </div>
                                     </div>
                                 </div>

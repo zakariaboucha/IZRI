@@ -521,7 +521,7 @@ export default function EditProductModal({ product, closeModal, refresh, categor
                             </div>
                             {selected && (
                               <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-gray-400">+ $</span>
+                                <span className="text-xs font-bold text-gray-400">+ MAD</span>
                                 <input
                                   type="number"
                                   placeholder="Extra price"

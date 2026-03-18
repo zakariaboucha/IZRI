@@ -473,7 +473,7 @@ const Products = () => {
                 Experience the next generation of optical clarity. Expertly crafted for an exceptionally lightweight feel and a timeless silhouette.
               </p>
               <div className="flex items-center gap-6">
-                <span className="text-3xl font-bold">${parseFloat(featuredProduct.price).toFixed(2)}</span>
+                <span className="text-3xl font-bold">{parseFloat(featuredProduct.price).toFixed(2)} MAD</span>
                 <button
                   onClick={() => handleQuickView(featuredProduct)}
                   className="px-6 py-3 bg-black text-white dark:bg-white dark:text-black rounded-xl font-semibold hover:scale-105 active:scale-95 transition-all shadow-lg"
@@ -681,11 +681,11 @@ const Products = () => {
             {bestSellers.map((product) => (
               <div key={product.id} className="min-w-[280px] md:min-w-[320px] snap-start flex-none h-[400px]">
                 <div className="bg-white dark:bg-gray-900 rounded-[2rem] p-6 h-full border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl transition-all flex flex-col items-center text-center group">
-                  <div className="relative w-full h-48 mb-6 bg-gray-50 dark:bg-black/20 rounded-xl flex items-center justify-center p-4">
+                  <div className="relative w-full h-48 mb-6 bg-gray-50 dark:bg-black/20 rounded-xl overflow-hidden">
                     <img
                       src={product.image}
                       alt={product.name}
-                      className="w-full h-full object-contain group-hover:scale-110 group-hover:-translate-y-2 transition-all duration-500 filter drop-shadow-xl"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 group-hover:-translate-y-2 transition-all duration-500"
                     />
                   </div>
                   <h4 className="font-bold text-lg mb-1">{product.name}</h4>
@@ -694,7 +694,7 @@ const Products = () => {
                     <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">{product.rating}</span>
                   </div>
                   <div className="mt-auto w-full flex justify-between items-center">
-                    <span className="font-bold text-xl">${parseFloat(product.price).toFixed(2)}</span>
+                    <span className="font-bold text-xl">{parseFloat(product.price).toFixed(2)} MAD</span>
                     <button
                       onClick={() => handleQuickView(product)}
                       className="px-4 py-2 bg-black text-white dark:bg-white dark:text-black rounded-lg text-sm font-semibold hover:scale-105 active:scale-95 transition-transform"

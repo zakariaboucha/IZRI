@@ -20,51 +20,9 @@ import ProductCard from '../components/products/ProductCard';
 import CouponInput from '../components/client/CouponInput';
 import BackAxios from '../api/axios';
 import { getImageUrl } from '../api/utils';
+import productService from '../services/productService';
 
-// Sample related products
-const sampleRelatedProducts = [
-  {
-    id: 5,
-    name: "Persol PO3007V Classic Glasses",
-    price: 285.00,
-    image: "/api/placeholder/300/300",
-    stock: 12,
-    rating: 4.6,
-    gender: "Men",
-    frameType: "Acetate"
-  },
-  {
-    id: 6,
-    name: "Prada PR 16WV Sunglasses",
-    price: 345.00,
-    discountPrice: 299.99,
-    image: "/api/placeholder/300/300",
-    stock: 6,
-    rating: 4.9,
-    gender: "Women",
-    frameType: "Metal"
-  },
-  {
-    id: 7,
-    name: "Warby Parker Durand Glasses",
-    price: 145.00,
-    image: "/api/placeholder/300/300",
-    stock: 20,
-    rating: 4.4,
-    gender: "Unisex",
-    frameType: "Plastic"
-  },
-  {
-    id: 8,
-    name: "Oliver Peoples Gregory Peck",
-    price: 395.00,
-    image: "/api/placeholder/300/300",
-    stock: 4,
-    rating: 4.8,
-    gender: "Men",
-    frameType: "Horn"
-  }
-];
+
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -74,12 +32,30 @@ const Cart = () => {
     cartCount,
     isLoading,
     removeFromCart,
-    updateQuantity
+    updateQuantity,
+    addToCart
   } = useCart();
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [wishlist, setWishlist] = useState([]);
   const [showToast, setShowToast] = useState({ show: false, message: '', type: '' });
   const [isSticky, setIsSticky] = useState(false);
+  const [suggestedProducts, setSuggestedProducts] = useState([]);
+
+  // Fetch real suggested products
+  useEffect(() => {
+    productService.getBestsellers()
+      .then((res) => {
+        const products = Array.isArray(res.data) ? res.data : [];
+        // Exclude products already in cart
+        const cartIds = cartItems.map((i) => i.id);
+        const filtered = products
+          .filter((p) => !cartIds.includes(p.id))
+          .slice(0, 4)
+          .map((p) => ({ ...p, image: getImageUrl(p.image) }));
+        setSuggestedProducts(filtered);
+      })
+      .catch(() => {});
+  }, [cartItems]);
 
   // Handle scroll for sticky checkout
   useEffect(() => {
@@ -320,22 +296,22 @@ const Cart = () => {
                             </div>
                             {item.lens_type && (
                               <div className="text-xs text-blue-600 dark:text-blue-400 mb-2 font-medium">
-                                Lens: {item.lens_type} {parseFloat(item.lens_extra_price) > 0 && `(+$${parseFloat(item.lens_extra_price).toFixed(2)})`}
+                                   Lens: {item.lens_type} {parseFloat(item.lens_extra_price) > 0 && `(+${parseFloat(item.lens_extra_price).toFixed(2)} MAD)`}
                               </div>
                             )}
                             <div className="flex items-center gap-2 mb-3">
                               {hasDiscount ? (
                                 <>
                                   <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                                    ${(currentPrice + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)}
+                                    {(currentPrice + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)} MAD
                                   </span>
                                   <span className="text-sm text-gray-400 line-through">
-                                    ${(item.price + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)}
+                                    {(item.price + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)} MAD
                                   </span>
                                 </>
                               ) : (
                                 <span className="text-lg font-bold text-gray-900 dark:text-white">
-                                  ${(currentPrice + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)}
+                                  {(currentPrice + (parseFloat(item.lens_extra_price) || 0)).toFixed(2)} MAD
                                 </span>
                               )}
                             </div>
@@ -388,7 +364,7 @@ const Cart = () => {
 
                           <div className="text-right">
                             <div className="text-sm font-semibold text-gray-900 dark:text-white">
-                              ${((currentPrice + (parseFloat(item.lens_extra_price) || 0)) * item.quantity).toFixed(2)}
+                              {((currentPrice + (parseFloat(item.lens_extra_price) || 0)) * item.quantity).toFixed(2)} MAD
                             </div>
                             <div className={`text-xs ${isOutOfStock ? 'text-red-500' :
                               item.stock <= 5 ? 'text-orange-500' : 'text-green-500'
@@ -428,15 +404,15 @@ const Cart = () => {
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
                   <span>Subtotal</span>
                   <span className="font-medium text-gray-900 dark:text-white">
-                    ${calculateSubtotal().toFixed(2)}
+                    {calculateSubtotal().toFixed(2)} MAD
                   </span>
                 </div>
 
                 {appliedCoupon && (
                   <div className="flex justify-between text-green-600">
-                    <span>Discount ({appliedCoupon.coupon.type === 'fixed' ? `$${appliedCoupon.coupon.value} off` : `${appliedCoupon.coupon.value}% off`})</span>
+                    <span>Discount ({appliedCoupon.coupon.type === 'fixed' ? `${appliedCoupon.coupon.value} MAD off` : `${appliedCoupon.coupon.value}% off`})</span>
                     <span className="font-medium">
-                      -${calculateDiscount().toFixed(2)}
+                      -{calculateDiscount().toFixed(2)} MAD
                     </span>
                   </div>
                 )}
@@ -444,7 +420,7 @@ const Cart = () => {
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
                   <span>Tax (8%)</span>
                   <span className="font-medium text-gray-900 dark:text-white">
-                    ${calculateTax().toFixed(2)}
+                    {calculateTax().toFixed(2)} MAD
                   </span>
                 </div>
 
@@ -456,7 +432,7 @@ const Cart = () => {
                 <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
                   <div className="flex justify-between text-lg font-semibold text-gray-900 dark:text-white">
                     <span>Total</span>
-                    <span>${calculateFinalTotal().toFixed(2)}</span>
+                    <span>{calculateFinalTotal().toFixed(2)} MAD</span>
                   </div>
                 </div>
               </div>
@@ -489,7 +465,7 @@ const Cart = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Truck size={16} className="text-blue-500" />
-                  <span>Free shipping on orders over $50</span>
+                  <span>Free shipping on orders over 50 MAD</span>
                 </div>
               </div>
             </div>
@@ -497,18 +473,21 @@ const Cart = () => {
         </div>
 
         {/* Related Products */}
-        {cartItems.length > 0 && (
+        {cartItems.length > 0 && suggestedProducts.length > 0 && (
           <div className="mt-16">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
               You May Also Like
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {sampleRelatedProducts.map((product) => (
+              {suggestedProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onQuickView={() => { }}
-                  onAddToCart={() => triggerNotification('Added to cart', 'success')}
+                  onQuickView={() => {}}
+                  onAddToCart={(p, qty, opts) => {
+                    addToCart(p, qty || 1, opts);
+                    triggerNotification('Added to cart!', 'success');
+                  }}
                   onToggleWishlist={(id) => toggleWishlist(id)}
                   isInWishlist={wishlist.includes(product.id)}
                 />

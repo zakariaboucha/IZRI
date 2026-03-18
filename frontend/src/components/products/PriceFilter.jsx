@@ -37,7 +37,7 @@ const PriceFilter = ({ priceRange, setPriceRange }) => {
       {/* Price Display */}
       <div className="flex items-center justify-between text-sm">
         <div className="flex items-center">
-          <span className="text-gray-600 dark:text-gray-400 mr-2">$</span>
+          <span className="text-gray-600 dark:text-gray-400 mr-2">MAD</span>
           <input
             type="number"
             value={minPrice}
@@ -50,7 +50,7 @@ const PriceFilter = ({ priceRange, setPriceRange }) => {
         </div>
         <span className="text-gray-500 dark:text-gray-400">to</span>
         <div className="flex items-center">
-          <span className="text-gray-600 dark:text-gray-400 mr-2">$</span>
+          <span className="text-gray-600 dark:text-gray-400 mr-2">MAD</span>
           <input
             type="number"
             value={maxPrice}
@@ -137,7 +137,7 @@ const PriceFilter = ({ priceRange, setPriceRange }) => {
           }}
           className="px-3 py-2 text-xs border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-200"
         >
-          Under $50
+          Under 50 MAD
         </button>
         <button
           onClick={() => {
@@ -147,7 +147,7 @@ const PriceFilter = ({ priceRange, setPriceRange }) => {
           }}
           className="px-3 py-2 text-xs border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-200"
         >
-          $50 - $200
+          50 MAD - 200 MAD
         </button>
         <button
           onClick={() => {
@@ -157,7 +157,7 @@ const PriceFilter = ({ priceRange, setPriceRange }) => {
           }}
           className="px-3 py-2 text-xs border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-200"
         >
-          $200 - $500
+          200 MAD - 500 MAD
         </button>
         <button
           onClick={() => {
@@ -167,7 +167,7 @@ const PriceFilter = ({ priceRange, setPriceRange }) => {
           }}
           className="px-3 py-2 text-xs border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-200"
         >
-          $500+
+          500 MAD+
         </button>
       </div>
     </div>

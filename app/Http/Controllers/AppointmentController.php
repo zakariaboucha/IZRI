@@ -70,7 +70,11 @@ class AppointmentController extends Controller
         $user = auth()->user();
 
         foreach ($adminUsers as $admin) {
-            $admin->notify(new NewAppointmentNotification($appointment, $user));
+            try {
+                $admin->notify(new NewAppointmentNotification($appointment, $user));
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error("Failed to send admin appointment notification: " . $e->getMessage());
+            }
         }
 
         return response()->json([
@@ -98,7 +102,11 @@ class AppointmentController extends Controller
 
         // Notify the user
         if ($appointment->user) {
-            $appointment->user->notify(new \App\Notifications\AppointmentStatusUpdatedNotification($appointment));
+            try {
+                $appointment->user->notify(new \App\Notifications\AppointmentStatusUpdatedNotification($appointment));
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error("Failed to send appointment notification: " . $e->getMessage());
+            }
         }
 
         return response()->json([

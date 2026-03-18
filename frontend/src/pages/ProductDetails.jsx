@@ -372,7 +372,7 @@ const ProductDetails = () => {
                   transition={{ duration: 0.4 }}
                   src={product.images[selectedImage]}
                   alt={product.name}
-                  className="w-full h-full object-contain filter drop-shadow-[0_40px_40px_rgba(0,0,0,0.15)] dark:drop-shadow-[0_40px_40px_rgba(0,0,0,0.5)] z-0"
+                  className="absolute inset-0 w-full h-full object-cover z-0"
                 />
               </AnimatePresence>
 
@@ -439,10 +439,10 @@ const ProductDetails = () => {
             </div>
 
             <div className="text-4xl font-bold tracking-tight mb-10">
-              ${( (parseFloat(hasDiscount ? product.discountPrice : product.price) || 0) + lensExtraPrice ).toFixed(2)}
+              {( (parseFloat(hasDiscount ? product.discountPrice : product.price) || 0) + lensExtraPrice ).toFixed(2)} MAD
               {hasDiscount && (
                 <span className="ml-4 text-2xl text-gray-400 line-through font-medium">
-                  ${(parseFloat(product.price) || 0).toFixed(2)}
+                  {(parseFloat(product.price) || 0).toFixed(2)} MAD
                 </span>
               )}
             </div>
@@ -489,7 +489,7 @@ const ProductDetails = () => {
                         <span className="font-medium">{lens.name}</span>
                         {lens.price > 0 && (
                           <span className="text-sm text-blue-600 dark:text-blue-400">
-                            +${lens.price.toFixed(2)}
+                            +{lens.price.toFixed(2)} MAD
                           </span>
                         )}
                       </div>
@@ -569,7 +569,7 @@ const ProductDetails = () => {
             <div className="mt-8 flex flex-col gap-3 p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
               <div className="flex items-center gap-3 text-sm font-medium">
                 <Truck size={20} className="text-gray-400" />
-                <span>Free shipping on orders over $50. Arrives in 5-7 days.</span>
+                <span>Free shipping on orders over 50 MAD. Arrives in 5-7 days.</span>
               </div>
               <div className="flex items-center gap-3 text-sm font-medium">
                 <Shield size={20} className="text-gray-400" />
@@ -829,11 +829,11 @@ const ProductDetails = () => {
               {relatedProducts.map((rp) => (
                 <div key={rp.id} className="min-w-[280px] md:min-w-[320px] snap-start flex-none">
                   <div className="bg-gray-50 dark:bg-[#111] rounded-[2rem] p-6 border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl transition-all aspect-[4/5] flex flex-col group cursor-pointer">
-                    <div className="flex-1 bg-white dark:bg-black/20 rounded-xl mb-6 flex items-center justify-center mix-blend-multiply dark:mix-blend-normal">
+                    <div className="relative flex-1 bg-white dark:bg-black/20 rounded-xl mb-6 overflow-hidden">
                       <img
                         src={rp.image}
                         alt={rp.name}
-                        className="w-3/4 object-contain group-hover:scale-110 group-hover:-translate-y-2 transition-all duration-500 drop-shadow-xl"
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-all duration-500"
                       />
                     </div>
                     <h4 className="font-bold text-lg">{rp.name}</h4>

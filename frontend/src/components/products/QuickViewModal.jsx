@@ -114,33 +114,30 @@ const QuickViewModal = ({
           </button>
 
           <div className="flex flex-col lg:flex-row min-h-[700px]">
-            {/* Left: Interactive Gallery */}
-            <div className="lg:w-1/2 p-8 lg:p-12 border-b lg:border-b-0 lg:border-r border-gray-100 dark:border-gray-800 flex flex-col justify-center bg-gray-50 dark:bg-black/20">
-              <motion.div
+            {/* Left: Interactive Gallery — full fill */}
+            <div className="lg:w-1/2 relative overflow-hidden border-b lg:border-b-0 lg:border-r border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-black/20 min-h-[340px]">
+              <motion.img
                 key={selectedImage}
-                initial={{ opacity: 0, scale: 0.9 }}
+                src={images[selectedImage]}
+                alt={product.name}
+                initial={{ opacity: 0, scale: 1.05 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="w-full aspect-[4/3] flex items-center justify-center mb-10 relative"
-              >
-                <div className="absolute inset-0 bg-blue-500/10 dark:bg-blue-400/5 blur-[120px] rounded-full scale-75" />
-                <img
-                  src={images[selectedImage]}
-                  alt={product.name}
-                  className="w-full h-full object-contain drop-shadow-[0_32px_48px_rgba(0,0,0,0.12)] dark:drop-shadow-[0_32px_48px_rgba(0,0,0,0.4)] z-10"
-                />
-              </motion.div>
+                transition={{ duration: 0.4 }}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
 
-              {/* Thumbnails */}
+              {/* Thumbnails — glass overlay at bottom */}
               {images.length > 1 && (
-                <div className="flex gap-4 justify-center">
+                <div className="absolute bottom-0 left-0 right-0 z-20 flex gap-3 justify-center p-4 bg-gradient-to-t from-black/40 to-transparent backdrop-blur-sm">
                   {images.map((image, index) => (
                     <button
                       key={index}
                       onClick={() => setSelectedImage(index)}
-                      className={`relative w-20 h-20 rounded-2xl overflow-hidden transition-all duration-500 ${selectedImage === index
-                        ? 'ring-2 ring-blue-600 dark:ring-blue-400 scale-110 shadow-xl'
-                        : 'opacity-50 hover:opacity-100 hover:scale-105'
-                        }`}
+                      className={`relative w-14 h-14 rounded-xl overflow-hidden transition-all duration-300 border-2 ${
+                        selectedImage === index
+                          ? 'border-white scale-110 shadow-xl'
+                          : 'border-white/30 opacity-60 hover:opacity-100 hover:scale-105'
+                      }`}
                     >
                       <img src={image} alt="" className="w-full h-full object-cover" />
                     </button>
@@ -166,10 +163,10 @@ const QuickViewModal = ({
               </h2>
 
               <div className="text-4xl font-black text-gray-900 dark:text-white mb-8 flex items-end gap-3">
-                ${( (parseFloat(hasDiscount ? product.discountPrice : product.price) || 0) + lensExtraPrice ).toFixed(2)}
+                {( (parseFloat(hasDiscount ? product.discountPrice : product.price) || 0) + lensExtraPrice ).toFixed(2)} MAD
                 {hasDiscount && (
                   <span className="text-xl text-gray-400 line-through font-medium mb-1">
-                    ${(parseFloat(product.price) || 0).toFixed(2)}
+                    {(parseFloat(product.price) || 0).toFixed(2)} MAD
                   </span>
                 )}
               </div>
@@ -217,7 +214,7 @@ const QuickViewModal = ({
                       >
                         <div>
                           <p className="font-bold text-sm">{lens.name}</p>
-                          {lens.price > 0 && <p className="text-xs text-blue-600 dark:text-blue-400">+${lens.price.toFixed(2)}</p>}
+                          {lens.price > 0 && <p className="text-xs text-blue-600 dark:text-blue-400">+{lens.price.toFixed(2)} MAD</p>}
                         </div>
                         {selectedLens === lens.name && <Check size={18} className="text-blue-600 dark:text-blue-400" />}
                       </button>

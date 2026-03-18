@@ -53,7 +53,7 @@ const ProductCard = ({
       onClick={handleCardClick}
     >
       {/* Product Image Container */}
-      <div className="relative overflow-hidden flex-grow min-h-[250px] p-6 flex items-center justify-center">
+      <div className="relative overflow-hidden h-[250px]">
         {/* Badges */}
         <div className="absolute top-4 left-4 flex flex-col gap-2 z-20">
           {hasDiscount && (
@@ -107,7 +107,7 @@ const ProductCard = ({
               : product.image
           }
           alt={product.name}
-          className="w-full h-auto object-contain max-h-[220px] drop-shadow-[0_20px_20px_rgba(0,0,0,0.15)] dark:drop-shadow-[0_20px_20px_rgba(0,0,0,0.4)]"
+          className="absolute inset-0 w-full h-full object-cover"
           onError={() => setImageError(true)}
           animate={{
             scale: isHovered ? 1.05 : 1,
@@ -151,15 +151,15 @@ const ProductCard = ({
               {hasDiscount ? (
                 <>
                   <span className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
-                    ${(parseFloat(product.discountPrice) || 0).toFixed(2)}
+                    {(parseFloat(product.discountPrice) || 0).toFixed(2)} MAD
                   </span>
                   <span className="text-sm text-gray-400 line-through">
-                    ${(parseFloat(product.price) || 0).toFixed(2)}
+                    {(parseFloat(product.price) || 0).toFixed(2)} MAD
                   </span>
                 </>
               ) : (
                 <span className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
-                  ${(parseFloat(product.price) || 0).toFixed(2)}
+                  {(parseFloat(product.price) || 0).toFixed(2)} MAD
                 </span>
               )}
             </div>

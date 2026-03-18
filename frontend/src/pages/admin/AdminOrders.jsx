@@ -387,7 +387,7 @@ export default function AdminOrders() {
                       <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{order.user?.email || order.email}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-gray-100">
-                      ${parseFloat(order.total_price).toFixed(2)}
+                      {parseFloat(order.total_price).toFixed(2)} MAD
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(order.status).replace('text-', 'text-').replace('bg-', 'bg-opacity-20 bg-').replace('bg-', 'border-').replace(/-\d{3}/, '-200')}`}>

@@ -714,7 +714,7 @@ const Checkout = () => {
                           </div>
                         </div>
                         <div className="font-semibold text-gray-900 dark:text-white">
-                          {option.price === 0 ? 'FREE' : `$${option.price.toFixed(2)}`}
+                          {option.price === 0 ? 'FREE' : `${option.price.toFixed(2)} MAD`}
                         </div>
                       </label>
                     ))}
@@ -855,15 +855,15 @@ const Checkout = () => {
                           {hasDiscount ? (
                             <>
                               <span className="font-semibold text-blue-600 dark:text-blue-400">
-                                ${currentPrice.toFixed(2)}
+                                {currentPrice.toFixed(2)} MAD
                               </span>
                               <span className="text-sm text-gray-400 line-through">
-                                ${item.price.toFixed(2)}
+                                {item.price.toFixed(2)} MAD
                               </span>
                             </>
                           ) : (
                             <span className="font-semibold text-gray-900 dark:text-white">
-                              ${currentPrice.toFixed(2)}
+                              {currentPrice.toFixed(2)} MAD
                             </span>
                           )}
                         </div>
@@ -878,7 +878,7 @@ const Checkout = () => {
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
                   <span>Subtotal</span>
                   <span className="font-medium text-gray-900 dark:text-white">
-                    ${calculateSubtotal().toFixed(2)}
+                    {calculateSubtotal().toFixed(2)} MAD
                   </span>
                 </div>
 
@@ -886,7 +886,7 @@ const Checkout = () => {
                   <div className="flex justify-between text-green-600">
                     <span>Discount ({appliedPromo.description || appliedPromo.coupon?.code || 'Coupon'})</span>
                     <span className="font-medium">
-                      -${calculateDiscount().toFixed(2)}
+                      -{calculateDiscount().toFixed(2)} MAD
                     </span>
                   </div>
                 )}
@@ -894,14 +894,14 @@ const Checkout = () => {
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
                   <span>Shipping</span>
                   <span className="font-medium text-gray-900 dark:text-white">
-                    {calculateShipping() === 0 ? 'FREE' : `$${calculateShipping().toFixed(2)}`}
+                    {calculateShipping() === 0 ? 'FREE' : `${calculateShipping().toFixed(2)} MAD`}
                   </span>
                 </div>
 
                 <div className="flex justify-between text-gray-600 dark:text-gray-400">
                   <span>Tax (8%)</span>
                   <span className="font-medium text-gray-900 dark:text-white">
-                    ${calculateTax().toFixed(2)}
+                    {calculateTax().toFixed(2)} MAD
                   </span>
                 </div>
 
@@ -909,7 +909,7 @@ const Checkout = () => {
                   <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white">
                     <span>Total</span>
                     <span className="text-blue-600 dark:text-blue-400">
-                      ${calculateTotal().toFixed(2)}
+                      {calculateTotal().toFixed(2)} MAD
                     </span>
                   </div>
                 </div>
@@ -923,7 +923,7 @@ const Checkout = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Truck size={16} className="text-blue-500" />
-                  <span>Free shipping on orders over $50</span>
+                  <span>Free shipping on orders over 50 MAD</span>
                 </div>
               </div>
 

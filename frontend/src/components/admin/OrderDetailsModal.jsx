@@ -97,7 +97,7 @@ export default function OrderDetailsModal({ order, closeModal, refresh }) {
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Total Payment</p>
-                  <p className="text-sm font-bold text-blue-600 dark:text-blue-400">${parseFloat(order.total_price).toFixed(2)}</p>
+                  <p className="text-sm font-bold text-blue-600 dark:text-blue-400">{parseFloat(order.total_price).toFixed(2)} MAD</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -132,7 +132,7 @@ export default function OrderDetailsModal({ order, closeModal, refresh }) {
                         <p className="text-xs text-gray-500">Quantity: {item.quantity}</p>
                       </div>
                     </div>
-                    <p className="text-sm font-bold dark:text-gray-200">${(parseFloat(item.price) * item.quantity).toFixed(2)}</p>
+                    <p className="text-sm font-bold dark:text-gray-200">{(parseFloat(item.price) * item.quantity).toFixed(2)} MAD</p>
                   </div>
                 ))}
               </div>

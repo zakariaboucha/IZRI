@@ -251,7 +251,7 @@ const OrderDetails = () => {
                     <div className="flex-1">
                       <div className="flex justify-between items-start mb-2">
                         <h3 className="font-bold text-lg text-gray-900 dark:text-white">{item.product?.name}</h3>
-                        <p className="font-bold text-lg text-gray-900 dark:text-white">${(parseFloat(item.price) + parseFloat(item.lens_extra_price || 0)).toFixed(2)}</p>
+                        <p className="font-bold text-lg text-gray-900 dark:text-white">{(parseFloat(item.price) + parseFloat(item.lens_extra_price || 0)).toFixed(2)} MAD</p>
                       </div>
                       <div className="flex flex-wrap gap-4 text-sm text-gray-500 font-medium">
                         <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-300" /> {item.color || 'Default'}</span>
@@ -260,7 +260,7 @@ const OrderDetails = () => {
                       </div>
                       {item.lens_type && (
                         <div className="mt-3 px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-xs font-bold rounded-lg inline-block">
-                          Lens: {item.lens_type} {parseFloat(item.lens_extra_price) > 0 && `(+$${item.lens_extra_price})`}
+                          Lens: {item.lens_type} {parseFloat(item.lens_extra_price) > 0 && `(+${item.lens_extra_price} MAD)`}
                         </div>
                       )}
                     </div>
@@ -344,7 +344,7 @@ const OrderDetails = () => {
                <div className="space-y-5">
                  <div className="flex justify-between items-center text-gray-500 dark:text-gray-400 font-medium font-sans">
                    <span>Subtotal</span>
-                   <span className="text-gray-900 dark:text-white">${parseFloat(order.sub_total || 0).toFixed(2)}</span>
+                   <span className="text-gray-900 dark:text-white">{parseFloat(order.sub_total || 0).toFixed(2)} MAD</span>
                  </div>
                  
                  {parseFloat(order.discount) > 0 && (
@@ -353,7 +353,7 @@ const OrderDetails = () => {
                        Discount 
                        {order.coupon && <span className="text-[10px] px-2 py-0.5 bg-green-100 dark:bg-green-900/30 rounded-full">{order.coupon.code}</span>}
                      </span>
-                     <span>-${parseFloat(order.discount).toFixed(2)}</span>
+                     <span>-{parseFloat(order.discount).toFixed(2)} MAD</span>
                    </div>
                  )}
                  
@@ -364,17 +364,17 @@ const OrderDetails = () => {
 
                  <div className="flex justify-between items-center text-gray-500 dark:text-gray-400 font-medium">
                    <span>Estimated Tax</span>
-                   <span className="text-gray-900 dark:text-white">$0.00</span>
+                   <span className="text-gray-900 dark:text-white">0.00 MAD</span>
                  </div>
 
                  <div className="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800">
                    <div className="flex justify-between items-end">
                      <div>
                        <p className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em] mb-1">Total Amount</p>
-                       <p className="text-4xl font-extrabold tracking-tighter text-blue-600 dark:text-blue-500">${parseFloat(order.total_price || 0).toFixed(2)}</p>
+                       <p className="text-4xl font-extrabold tracking-tighter text-blue-600 dark:text-blue-500">{parseFloat(order.total_price || 0).toFixed(2)} MAD</p>
                      </div>
                      <div className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-lg text-[10px] font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
-                       USD
+                       MAD
                      </div>
                    </div>
                  </div>

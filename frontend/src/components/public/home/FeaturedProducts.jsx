@@ -120,12 +120,12 @@ export default function FeaturedProducts() {
                                     </button>
                                 </div>
 
-                                <div className="relative aspect-square overflow-hidden bg-gray-100 dark:bg-gray-900 p-8 flex items-center justify-center">
+                                <div className="relative aspect-square overflow-hidden bg-gray-100 dark:bg-gray-900">
                                     {product.image ? (
                                         <img
                                             src={product.image}
                                             alt={product.name}
-                                            className="object-contain w-full h-full transform group-hover:scale-110 transition-transform duration-700 mix-blend-multiply dark:mix-blend-normal"
+                                            className="absolute inset-0 w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
                                         />
                                     ) : (
                                         <div className="w-full h-full bg-gray-200 dark:bg-gray-700 rounded-2xl flex items-center justify-center">
@@ -146,7 +146,7 @@ export default function FeaturedProducts() {
                                     </div>
 
                                     <p className="text-2xl font-semibold text-blue-600 dark:text-cyan-400 mb-6 mt-auto">
-                                        ${product.price}
+                                        {product.price} MAD
                                     </p>
 
                                     <Link 

@@ -3,10 +3,10 @@ import { useCart } from "../../context/CartContext";
 import toast from "react-hot-toast";
 
 const products = [
-  { id: 1, name: "RayBan Classic", price: "$120", image: "product1.jpg" },
-  { id: 2, name: "Oakley Sport", price: "$150", image: "product2.jpg" },
-  { id: 3, name: "Gucci Fashion", price: "$200", image: "product3.jpg" },
-  { id: 4, name: "Prada Modern", price: "$180", image: "product4.jpg" },
+  { id: 1, name: "RayBan Classic", price: "120 MAD", image: "product1.jpg" },
+  { id: 2, name: "Oakley Sport", price: "150 MAD", image: "product2.jpg" },
+  { id: 3, name: "Gucci Fashion", price: "200 MAD", image: "product3.jpg" },
+  { id: 4, name: "Prada Modern", price: "180 MAD", image: "product4.jpg" },
 ];
 
 const FeaturedProducts = () => {
